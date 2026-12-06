@@ -20,11 +20,12 @@ func DeleteTunnelConfigTask(ctx context.Context, req *rpc.DeleteConfigurationReq
 		return nil, ErrMissingConfigurationName
 	}
 	err := app.DeleteProfile(ctx, req.GetName())
-	if errors.Is(err, application.ErrProfileActive) {
-		return nil, fmt.Errorf("cannot delete configuration %q: %w", req.GetName(), err)
+	if port, active := activeProfilePort(err); active {
+		return nil, fmt.Errorf("cannot delete configuration %q as a connection is open on port %d", req.GetName(), port)
 	}
 	if err != nil {
-		return &rpc.DeleteConfigurationResponse{Result: "\nCannot delete configuration: " + err.Error(), Status: rpc.ResponseStatus_Error, Message: err.Error()}, nil
+		message := fmt.Sprintf("Cannot delete configuration %s: %v", req.Name, err)
+		return &rpc.DeleteConfigurationResponse{Result: "\n" + message, Status: rpc.ResponseStatus_Error, Message: message}, nil
 	}
 	message := fmt.Sprintf("Successfully deleted configuration %s", req.GetName())
 	return &rpc.DeleteConfigurationResponse{Result: "\n" + message, Status: rpc.ResponseStatus_Success, Message: message}, nil
@@ -34,7 +35,11 @@ func DeleteConfigurationJSON(ctx context.Context, req *rpc.DeleteConfigurationRe
 	if req == nil || req.Name == "" {
 		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: "missing config name"}, nil
 	}
-	if err := app.DeleteProfile(ctx, req.Name); err != nil {
+	err := app.DeleteProfile(ctx, req.Name)
+	if port, active := activeProfilePort(err); active {
+		return mutationError(fmt.Sprintf("Cannot delete configuration: connection open on port %d", port)), nil
+	}
+	if err != nil {
 		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: fmt.Sprintf("Cannot delete configuration %s: %v", req.Name, err)}, nil
 	}
 	return &rpc.MutationResponse{Status: rpc.ResponseStatus_Success, Message: fmt.Sprintf("Successfully deleted configuration %s", req.Name)}, nil

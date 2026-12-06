@@ -26,7 +26,8 @@ func AddConfiguration(ctx context.Context, req *rpc.AddOrUpdateConfigurationRequ
 		return mutationResponse(fmt.Sprintf("\nA congiguration already exits with name %s \n", req.Name), rpc.ResponseStatus_Error, fmt.Sprintf(configurationAlreadyExists, req.Name)), nil
 	}
 	if err != nil {
-		return mutationResponse("\nError while adding configuration\n", rpc.ResponseStatus_Error, err.Error()), nil
+		message := fmt.Sprintf("Cannot add configuration %s: %v", req.Name, err)
+		return mutationResponse("\n"+message, rpc.ResponseStatus_Error, message), nil
 	}
 	message := fmt.Sprintf("Successfully added new configuration %s", req.Name)
 	return &rpc.AddOrUpdateConfigurationResponse{Result: "\nSuccessfully add new configuration " + req.Name, Status: rpc.ResponseStatus_Success, Message: message, Data: req.Data}, nil
@@ -37,8 +38,11 @@ func AddConfigurationJSON(ctx context.Context, req *rpc.AddOrUpdateConfiguration
 		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: invalidConfigurationRequest}, nil
 	}
 	err := app.AddProfile(ctx, profileFromRPC(req.Data))
+	if errors.Is(err, application.ErrProfileAlreadyExists) {
+		return mutationError(fmt.Sprintf("A configuration already exists with name %q", req.Name)), nil
+	}
 	if err != nil {
-		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: err.Error()}, nil
+		return mutationError(fmt.Sprintf("Cannot add configuration %s: %v", req.Name, err)), nil
 	}
 	return &rpc.MutationResponse{Status: rpc.ResponseStatus_Success, Message: fmt.Sprintf("Successfully added configuration %s", req.Name), Data: req.Data}, nil
 }

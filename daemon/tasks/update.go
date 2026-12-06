@@ -5,7 +5,6 @@ package tasks
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
@@ -17,11 +16,13 @@ func UpdateConfiguration(ctx context.Context, req *rpc.AddOrUpdateConfigurationR
 		return mutationResponse("Invalid configuration request", rpc.ResponseStatus_Error, invalidConfigurationRequest), nil
 	}
 	err := app.UpdateProfile(ctx, profileFromRPC(req.Data))
-	if errors.Is(err, application.ErrProfileActive) {
-		return mutationResponse("\n"+err.Error()+"\n", rpc.ResponseStatus_Error, err.Error()), nil
+	if port, active := activeProfilePort(err); active {
+		message := fmt.Sprintf("Cannot update configuration as connection is open on port %d", port)
+		return mutationResponse("\n"+message+"\n", rpc.ResponseStatus_Error, message), nil
 	}
 	if err != nil {
-		return mutationResponse("\nCannot update configuration: "+err.Error(), rpc.ResponseStatus_Error, err.Error()), nil
+		message := fmt.Sprintf("Cannot update configuration %s: %v", req.Name, err)
+		return mutationResponse("\n"+message, rpc.ResponseStatus_Error, message), nil
 	}
 	message := fmt.Sprintf("Successfully updated configuration %s", req.Name)
 	return &rpc.AddOrUpdateConfigurationResponse{Result: "\n" + message, Status: rpc.ResponseStatus_Success, Message: message, Data: req.Data}, nil
@@ -32,6 +33,9 @@ func UpdateConfigurationJSON(ctx context.Context, req *rpc.AddOrUpdateConfigurat
 		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: invalidConfigurationRequest}, nil
 	}
 	err := app.UpdateProfile(ctx, profileFromRPC(req.Data))
+	if port, active := activeProfilePort(err); active {
+		return mutationError(fmt.Sprintf("Cannot update configuration: connection open on port %d", port)), nil
+	}
 	if err != nil {
 		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: fmt.Sprintf("Cannot update configuration %s: %v", req.Name, err)}, nil
 	}

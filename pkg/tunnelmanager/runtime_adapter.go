@@ -25,7 +25,7 @@ func (a *runtimeAdapter) Start(ctx context.Context, profile domain.Profile, port
 	go a.manager.StartTunneling(ctx, profile, port, results, failures)
 	output, err := collectStartResult(results, failures)
 	if err != nil {
-		return output, fmt.Errorf("failed to start tunnel: %w", err)
+		return output, err
 	}
 	return output, nil
 }
