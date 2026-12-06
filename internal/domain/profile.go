@@ -14,6 +14,8 @@ const (
 	AutomaticLocalPort = 0
 	MaximumPort        = 65535
 	UseSavedLocalPort  = -1
+	// UnavailablePort marks a lookup that did not find an active tunnel.
+	UnavailablePort = -1
 )
 
 var (

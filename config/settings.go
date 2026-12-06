@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 
 	"github.com/BurntSushi/toml"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
@@ -49,7 +50,7 @@ func LoadDaemonSettingsFromDir(dir string) (Settings, error) {
 	if err := validateDaemonSettings(settings); err != nil {
 		return Settings{}, err
 	}
-	if err := os.Chmod(path, 0600); err != nil {
+	if err := os.Chmod(path, PrivateFileMode); err != nil {
 		return Settings{}, fmt.Errorf("restrict settings permissions: %w", err)
 	}
 	return settings, nil
@@ -84,8 +85,8 @@ func validateDaemonSettings(settings Settings) error {
 	if !isLoopbackHost(settings.Daemon.Host) {
 		return fmt.Errorf("daemon host %q must be a loopback IP address", settings.Daemon.Host)
 	}
-	if settings.Daemon.Port < 1 || settings.Daemon.Port > 65535 {
-		return fmt.Errorf("daemon port %d is outside 1-65535", settings.Daemon.Port)
+	if settings.Daemon.Port < domain.MinimumRemotePort || settings.Daemon.Port > domain.MaximumPort {
+		return fmt.Errorf("daemon port %d is outside %d-%d", settings.Daemon.Port, domain.MinimumRemotePort, domain.MaximumPort)
 	}
 	return nil
 }
@@ -124,10 +125,10 @@ func settingsDirectory() (string, error) {
 }
 
 func ensureSettingsDirectory(dir string) error {
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := os.MkdirAll(dir, PrivateDirectoryMode); err != nil {
 		return fmt.Errorf("create settings directory: %w", err)
 	}
-	return os.Chmod(dir, 0700)
+	return os.Chmod(dir, PrivateDirectoryMode)
 }
 
 func writeDefaultSettings(path string, settings Settings) error {
@@ -135,7 +136,7 @@ func writeDefaultSettings(path string, settings Settings) error {
 	if err != nil {
 		return err
 	}
-	return utils.WriteFileAtomic(path, data, 0600)
+	return utils.WriteFileAtomic(path, data, PrivateFileMode)
 }
 
 func readDaemonToken(path string) (string, error) {
@@ -144,14 +145,14 @@ func readDaemonToken(path string) (string, error) {
 		return "", err
 	}
 	token := string(data)
-	if len(token) < 40 {
+	if len(token) < MinimumDaemonTokenLength {
 		return "", fmt.Errorf("daemon token at %s is invalid", path)
 	}
-	return token, os.Chmod(path, 0600)
+	return token, os.Chmod(path, PrivateFileMode)
 }
 
 func createDaemonToken(path string) (string, error) {
-	data := make([]byte, 32)
+	data := make([]byte, DaemonTokenEntropyBytes)
 	if _, err := rand.Read(data); err != nil {
 		return "", fmt.Errorf("generate daemon token: %w", err)
 	}
@@ -172,7 +173,7 @@ func linkDaemonToken(path, token string) error {
 	}
 	tempPath := file.Name()
 	defer os.Remove(tempPath)
-	if err := file.Chmod(0600); err != nil {
+	if err := file.Chmod(PrivateFileMode); err != nil {
 		file.Close()
 		return err
 	}

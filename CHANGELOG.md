@@ -19,6 +19,12 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.2] - 2026-12-06
+
+### Changed
+- Replace repeated security, networking, port, timeout, and channel-capacity literals with shared named values.
+- Consolidate daemon token protocol values and port bounds for consistent client, daemon, and configuration behavior.
+
 ## [1.4.1] - 2026-12-06
 
 ### Fixed

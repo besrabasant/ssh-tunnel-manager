@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/client/formatters"
 	"github.com/besrabasant/ssh-tunnel-manager/client/lib"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 
 	"github.com/spf13/cobra"
@@ -43,7 +43,7 @@ Example Usage:
 		}
 		defer cleanup()
 
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), config.DefaultRequestTimeout)
 		defer cancel()
 		r, err := c.ListConfigurations(ctx, &pb.ListConfigurationsRequest{SearchPattern: searchPattern})
 		if err != nil {

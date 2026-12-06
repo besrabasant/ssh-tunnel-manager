@@ -10,11 +10,9 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 )
 
-const missingActivePort = -1
-
 func (s *Service) activePort(ctx context.Context, port int32) (int, bool, error) {
 	if port == domain.AutomaticLocalPort {
-		return missingActivePort, false, nil
+		return domain.UnavailablePort, false, nil
 	}
 	active, err := s.runtime.ListActive(ctx)
 	return findPort(active, port), containsPort(active, port), err
@@ -36,11 +34,11 @@ func findPort(active []domain.ActiveTunnel, port int32) int {
 			return tunnel.LocalPort
 		}
 	}
-	return missingActivePort
+	return domain.UnavailablePort
 }
 
 func containsPort(active []domain.ActiveTunnel, port int32) bool {
-	return findPort(active, port) != missingActivePort
+	return findPort(active, port) != domain.UnavailablePort
 }
 
 func findProfilePort(active []domain.ActiveTunnel, name string) int {
@@ -49,11 +47,11 @@ func findProfilePort(active []domain.ActiveTunnel, name string) int {
 			return tunnel.LocalPort
 		}
 	}
-	return missingActivePort
+	return domain.UnavailablePort
 }
 
 func containsProfile(active []domain.ActiveTunnel, name string) bool {
-	return findProfilePort(active, name) != missingActivePort
+	return findProfilePort(active, name) != domain.UnavailablePort
 }
 
 func findTunnel(active []domain.ActiveTunnel, name string, port int32) domain.ActiveTunnel {

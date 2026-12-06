@@ -4,11 +4,23 @@
 // Package config defines shared application configuration values.
 package config
 
-// AppVersion is updated by the release workflow.
-var AppVersion = "1.4.1"
+import "time"
 
-// DefaultSSHPort is the SSH port used when none is supplied.
-const DefaultSSHPort = "22"
+// AppVersion is updated by the release workflow.
+var AppVersion = "1.4.2"
+
+const (
+	// DefaultSSHPort is the SSH port used when none is supplied.
+	DefaultSSHPort = "22"
+	// TCPNetwork names the stream transport used for local and SSH connections.
+	TCPNetwork = "tcp"
+	// DaemonNetwork is the transport used by the local authenticated daemon.
+	DaemonNetwork = TCPNetwork
+	// DaemonAuthorizationHeader is the metadata key carrying the daemon token.
+	DaemonAuthorizationHeader = "authorization"
+	// DaemonBearerTokenPrefix identifies the token scheme accepted by the daemon.
+	DaemonBearerTokenPrefix = "Bearer "
+)
 
 // DefaultDaemonPort is the initial local gRPC port written to settings.toml.
 const DefaultDaemonPort = 50051
@@ -18,9 +30,6 @@ const DefaultLocalHost = "127.0.0.1"
 
 // DefaultDaemonHost confines the daemon API to the local machine.
 const DefaultDaemonHost = DefaultLocalHost
-
-// DaemonNetwork is the transport used by the local authenticated daemon.
-const DaemonNetwork = "tcp"
 
 // SettingsFile is the TOML file containing user-editable settings.
 const SettingsFile = "settings.toml"
@@ -38,4 +47,21 @@ const ActiveTunnelsFile = "active_tunnels.json"
 const (
 	PrivateDirectoryMode = 0700
 	PrivateFileMode      = 0600
+	// MinimumDaemonTokenLength permits compatible existing tokens while rejecting short credentials.
+	MinimumDaemonTokenLength = 40
+	// DaemonTokenEntropyBytes is the number of cryptographically random token bytes.
+	DaemonTokenEntropyBytes = 32
+)
+
+const (
+	// DaemonConnectTimeout bounds the client's initial connection attempt.
+	DaemonConnectTimeout = 3 * time.Second
+	// DashboardRequestTimeout bounds configuration and status requests from the TUI.
+	DashboardRequestTimeout = 8 * time.Second
+	// DefaultRequestTimeout bounds ordinary CLI RPC calls.
+	DefaultRequestTimeout = 10 * time.Second
+	// TunnelOperationTimeout bounds tunnel start and stop RPC calls.
+	TunnelOperationTimeout = 20 * time.Second
+	// TunnelRefreshInterval controls periodic dashboard refreshes.
+	TunnelRefreshInterval = 5 * time.Second
 )

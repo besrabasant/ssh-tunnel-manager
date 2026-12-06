@@ -12,7 +12,7 @@ import (
 const (
 	missingConnectionByName = "Did not find any connection for configuration %s"
 	missingConnectionByPort = "Did not find any connection on port %d"
-	missingConnectionPort   = -1
+	missingConnectionPort   = domain.UnavailablePort
 )
 
 func findConnection(connections SSHConnections, name string, localPort int32) (int, *ConnectionInfo) {

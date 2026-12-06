@@ -16,6 +16,9 @@ import (
 	"golang.org/x/crypto/ssh/knownhosts"
 )
 
+// tunnelCopyResultCapacity permits both forwarding goroutines to report completion.
+const tunnelCopyResultCapacity = 2
+
 // readPrivateKeyFile reads a user's SSH private key without exposing its contents.
 func readPrivateKeyFile(file string) ([]byte, error) {
 	data, err := os.ReadFile(file)
@@ -42,7 +45,7 @@ func runTunnel(local, remote net.Conn) {
 	defer local.Close()
 	defer remote.Close()
 
-	done := make(chan struct{}, 2)
+	done := make(chan struct{}, tunnelCopyResultCapacity)
 	go func() {
 		io.Copy(local, remote)
 		done <- struct{}{}

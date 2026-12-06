@@ -7,6 +7,8 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
@@ -32,7 +34,7 @@ func loadData() dataLoadedMsg {
 
 // refreshTickCmd schedules the next periodic refresh.
 func refreshTickCmd() tea.Cmd {
-	return tea.Tick(5*time.Second, func(time.Time) tea.Msg { return refreshTickMsg{} })
+	return tea.Tick(config.TunnelRefreshInterval, func(time.Time) tea.Msg { return refreshTickMsg{} })
 }
 
 // saveConfigCmd performs an add or edit through the existing daemon service.
@@ -61,11 +63,11 @@ func tunnelCmd(name string, localPort int, active bool) tea.Cmd {
 // runTunnel executes the selected start or stop operation.
 func runTunnel(name string, localPort int, active bool) actionFinishedMsg {
 	if active {
-		message, err := KillTunnel(name, 0)
+		message, err := KillTunnel(name, domain.AutomaticLocalPort)
 		return tunnelResult(name, message, err)
 	}
 	if localPort == 0 {
-		localPort = -1
+		localPort = domain.UseSavedLocalPort
 	}
 	message, err := StartTunnel(name, localPort)
 	return tunnelResult(name, message, err)

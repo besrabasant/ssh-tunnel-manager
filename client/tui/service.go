@@ -6,9 +6,9 @@ package tui
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/client/lib"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
@@ -27,7 +27,7 @@ func LoadConfigs(_ string) ([]configmanager.Entry, error) {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
 	defer cancel()
 
 	rj, err := c.ListConfigurationsJSON(ctx, &pb.ListConfigurationsJSONRequest{})
@@ -71,7 +71,7 @@ func LoadActive() ([]Active, error) {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
 	defer cancel()
 
 	rj, err := c.ListActiveTunnelsJSON(ctx, &pb.ListActiveTunnelsJSONRequest{})
@@ -99,7 +99,7 @@ func AddConfig(_ string, e configmanager.Entry) error {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
 	defer cancel()
 
 	resp, err := c.AddConfigurationJSON(ctx, &pb.AddOrUpdateConfigurationRequest{
@@ -135,7 +135,7 @@ func UpdateConfig(_ string, e configmanager.Entry) error {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
 	defer cancel()
 
 	resp, err := c.UpdateConfigurationJSON(ctx, &pb.AddOrUpdateConfigurationRequest{
@@ -167,7 +167,7 @@ func DeleteConfig(_ string, name string) error {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
 	defer cancel()
 
 	resp, err := c.DeleteConfigurationJSON(ctx, &pb.DeleteConfigurationRequest{
@@ -189,7 +189,7 @@ func StartTunnel(name string, localPort int) (string, error) {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.TunnelOperationTimeout)
 	defer cancel()
 
 	resp, err := c.StartTunnel(ctx, &pb.StartTunnelRequest{ConfigName: name, LocalPort: int32(localPort)})
@@ -206,7 +206,7 @@ func KillTunnel(name string, localPort int) (string, error) {
 	}
 	defer cleanup()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.TunnelOperationTimeout)
 	defer cancel()
 
 	resp, err := c.KillTunnel(ctx, &pb.KillTunnelRequest{ConfigName: name, LocalPort: int32(localPort)})
