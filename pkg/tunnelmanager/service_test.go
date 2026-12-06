@@ -4,8 +4,12 @@
 package tunnelmanager
 
 import (
+	"context"
 	"errors"
+	"path/filepath"
 	"testing"
+
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
 func TestCollectStartResultReadsFailureAfterClosedResultChannel(t *testing.T) {
@@ -19,5 +23,26 @@ func TestCollectStartResultReadsFailureAfterClosedResultChannel(t *testing.T) {
 	output, err := collectStartResult(results, failures)
 	if output != "starting\n" || !errors.Is(err, wantErr) {
 		t.Fatalf("output = %q, err = %v", output, err)
+	}
+}
+
+// TestStartTunnelRejectsActiveConfigurationWithAutomaticPort preserves one tunnel per profile.
+func TestStartTunnelRejectsActiveConfigurationWithAutomaticPort(t *testing.T) {
+	configDir := t.TempDir()
+	cfgManager := configmanager.NewManager(filepath.Join(configDir, "profiles"))
+	entry := configmanager.Entry{Name: "auto", Server: "example.org", User: "user", KeyFile: "/key", RemoteHost: "localhost", RemotePort: 22}
+	if err := cfgManager.AddConfiguration(entry); err != nil {
+		t.Fatal(err)
+	}
+	manager := &tunnelManager{Connections: SSHConnections{
+		43000: {Config: entry},
+	}}
+	service := NewTunnelService(manager, cfgManager, configDir)
+	message, err := service.StartTunnel(context.Background(), entry.Name, -1)
+	if err != nil {
+		t.Fatalf("StartTunnel() error = %v", err)
+	}
+	if message != configurationConflictMessage(entry.Name, 43000) {
+		t.Fatalf("StartTunnel() = %q, want duplicate configuration message", message)
 	}
 }
