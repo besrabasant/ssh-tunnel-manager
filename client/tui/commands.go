@@ -66,7 +66,7 @@ func runTunnel(name string, localPort int, active bool) actionFinishedMsg {
 		message, err := KillTunnel(name, domain.AutomaticLocalPort)
 		return tunnelResult(name, message, err)
 	}
-	if localPort == 0 {
+	if localPort == domain.AutomaticLocalPort {
 		localPort = domain.UseSavedLocalPort
 	}
 	message, err := StartTunnel(name, localPort)

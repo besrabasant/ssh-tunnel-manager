@@ -11,16 +11,38 @@ import (
 
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
+const (
+	tuiTitleColor       = "81"
+	tuiLabelColor       = "245"
+	tuiValueColor       = "252"
+	tuiBorderColor      = "240"
+	tuiStatusColor      = "42"
+	tuiErrorColor       = "203"
+	narrowLayoutWidth   = 80
+	formMinimumWidth    = 42
+	panelMinimumWidth   = 20
+	listMinimumWidth    = 30
+	detailsMinimumWidth = 32
+	listWidthPercent    = 38
+	listMinimumHeight   = 4
+	panelWidthPadding   = 4
+	stackedHeightOffset = 8
+	wideHeightOffset    = 6
+	percentBase         = 100
+)
+
 var (
-	titleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("81"))
-	labelStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("245"))
-	valueStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("252"))
-	borderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color("240"))
-	statusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("42"))
-	errorStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color("203"))
+	titleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(tuiTitleColor))
+	labelStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiLabelColor))
+	valueStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiValueColor))
+	borderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(tuiBorderColor))
+	statusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiStatusColor))
+	errorStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiErrorColor))
 )
 
 // View renders either the embedded form or the searchable dashboard.
@@ -46,7 +68,7 @@ func (m *dashboardModel) dashboardView() string {
 // dashboardPanes adapts the dashboard to side-by-side or stacked terminal sizes.
 func (m *dashboardModel) dashboardPanes() string {
 	left := borderStyle.Width(listWidth(m.width)).Height(listHeight(m.width, m.height)).Render(m.list.View())
-	if m.width < 80 {
+	if m.width < narrowLayoutWidth {
 		right := borderStyle.Width(detailWidth(m.width)).Height(listHeight(m.width, m.height)).Render(m.detailsView())
 		return lipgloss.JoinVertical(lipgloss.Left, left, right)
 	}
@@ -60,7 +82,7 @@ func (m *dashboardModel) formView() string {
 	if m.formEditing {
 		title = "Edit configuration: " + m.formInitial.Name
 	}
-	body := borderStyle.Width(max(42, m.width-4)).Render(m.form.View())
+	body := borderStyle.Width(max(formMinimumWidth, m.width-panelWidthPadding)).Render(m.form.View())
 	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render(title), body,
 		labelStyle.Render("↑/↓: move through fields  Tab/Enter: next  Shift+Tab: back  Esc: cancel  Ctrl+O: browse key"))
 }
@@ -78,11 +100,11 @@ func (m *dashboardModel) detailsView() string {
 func profileDetails(entry configmanager.Entry, activePort int) string {
 	localPort := entry.LocalPort
 	state := "Stopped"
-	if activePort > 0 {
+	if activePort > domain.AutomaticLocalPort {
 		localPort, state = activePort, "Running"
 	}
 	rows := [][2]string{{"Status", state}, {"Description", entry.Description}, {"SSH server", entry.Server},
-		{"User", entry.User}, {"Key file", entry.KeyFile}, {"Forward from", "127.0.0.1:" + strconv.Itoa(localPort)},
+		{"User", entry.User}, {"Key file", entry.KeyFile}, {"Forward from", net.JoinHostPort(config.DefaultLocalHost, strconv.Itoa(localPort))},
 		{"Forward to", net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))}}
 	return renderRows(rows)
 }
@@ -106,44 +128,44 @@ func (m *dashboardModel) footerView() string {
 		status = errorStyle.Render("Delete '" + m.confirmDelete + "'? y confirms, any other key cancels")
 	}
 	help := "↑/↓ navigate  / search  a add  e edit  d delete  Enter start/stop  r refresh  q quit"
-	return fmt.Sprintf("%s\n%s", status, labelStyle.Width(max(20, m.width)).Render(help))
+	return fmt.Sprintf("%s\n%s", status, labelStyle.Width(max(panelMinimumWidth, m.width)).Render(help))
 }
 
 // listDescription formats the SSH forwarding endpoints for one list row.
 func listDescription(entry configmanager.Entry, activePort int) string {
 	localPort := entry.LocalPort
 	state := "stopped"
-	if activePort > 0 {
+	if activePort > domain.AutomaticLocalPort {
 		localPort, state = activePort, "running"
 	}
 	local := "auto"
-	if localPort > 0 {
+	if localPort > domain.AutomaticLocalPort {
 		local = strconv.Itoa(localPort)
 	}
 	remote := net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))
-	return fmt.Sprintf("%s  localhost:%s → %s", state, local, remote)
+	return fmt.Sprintf("%s  %s:%s → %s", state, config.DefaultLocalHost, local, remote)
 }
 
 // listWidth reserves enough space for profile names and live filter results.
 func listWidth(width int) int {
-	if width < 80 {
-		return max(20, width-4)
+	if width < narrowLayoutWidth {
+		return max(panelMinimumWidth, width-panelWidthPadding)
 	}
-	return max(30, width*38/100)
+	return max(listMinimumWidth, width*listWidthPercent/percentBase)
 }
 
 // detailWidth calculates the remaining width for profile information.
 func detailWidth(width int) int {
-	if width < 80 {
-		return max(20, width-4)
+	if width < narrowLayoutWidth {
+		return max(panelMinimumWidth, width-panelWidthPadding)
 	}
-	return max(32, width-listWidth(width)-4)
+	return max(detailsMinimumWidth, width-listWidth(width)-panelWidthPadding)
 }
 
 // listHeight gives each stacked pane room on narrow terminals.
 func listHeight(width, height int) int {
-	if width < 80 {
-		return max(4, (height-8)/2)
+	if width < narrowLayoutWidth {
+		return max(listMinimumHeight, (height-stackedHeightOffset)/2)
 	}
-	return max(4, height-6)
+	return max(listMinimumHeight, height-wideHeightOffset)
 }

@@ -14,6 +14,17 @@ import (
 	"charm.land/huh/v2"
 )
 
+// Picker dimensions and navigation values define the file browser's fallback layout.
+const (
+	defaultPickerHeight   = 14
+	minimumPickerHeight   = 1
+	pickerHeightPadding   = 6
+	selectionStepUp       = -1
+	selectionStepDown     = 1
+	unknownTerminalHeight = 0
+	firstPickerSelection  = 0
+)
+
 // keyFilePickerModel owns directory entries, fuzzy search, and keyboard selection.
 type keyFilePickerModel struct {
 	directory string
@@ -47,10 +58,10 @@ func newKeyFilePicker(keyFile string, terminalHeight int) *keyFilePickerModel {
 
 // initialPickerHeight reserves space for title, path, search, border, and help.
 func initialPickerHeight(terminalHeight int) int {
-	if terminalHeight <= 0 {
-		return 14
+	if terminalHeight <= unknownTerminalHeight {
+		return defaultPickerHeight
 	}
-	return max(1, terminalHeight-6)
+	return max(minimumPickerHeight, terminalHeight-pickerHeightPadding)
 }
 
 // initialPickerDirectory finds a usable starting directory for the picker.
@@ -100,7 +111,7 @@ func (p *keyFilePickerModel) applyDirectory(msg pickerDirectoryMsg) {
 	if msg.directory != p.directory {
 		return
 	}
-	p.entries, p.err, p.selected = msg.entries, msg.err, 0
+	p.entries, p.err, p.selected = msg.entries, msg.err, firstPickerSelection
 }
 
 // updateKey handles search editing, directory navigation, selection, and cancel.
@@ -138,9 +149,9 @@ func (p *keyFilePickerModel) updateSearchOrParent(key tea.KeyPressMsg, keyName s
 // keyDirection converts vertical navigation into a signed selection step.
 func keyDirection(key string) int {
 	if key == "up" {
-		return -1
+		return selectionStepUp
 	}
-	return 1
+	return selectionStepDown
 }
 
 // goParent navigates to the parent directory without leaving the filesystem root.
@@ -149,7 +160,7 @@ func (p *keyFilePickerModel) goParent() (string, bool, tea.Cmd, error) {
 }
 
 // clearSearch removes the query and returns selection to the first entry.
-func (p *keyFilePickerModel) clearSearch() { p.query, p.selected = "", 0 }
+func (p *keyFilePickerModel) clearSearch() { p.query, p.selected = "", firstPickerSelection }
 
 // moveSelection keeps the selected row within the current fuzzy result set.
 func (p *keyFilePickerModel) moveSelection(delta int) {
@@ -177,7 +188,7 @@ func (p *keyFilePickerModel) openSelection() (string, bool, tea.Cmd, error) {
 // selectedEntry returns the highlighted entry in the current search results.
 func (p *keyFilePickerModel) selectedEntry() (os.DirEntry, bool) {
 	entries := p.filteredEntries()
-	if p.selected < 0 || p.selected >= len(entries) {
+	if p.selected < firstPickerSelection || p.selected >= len(entries) {
 		return nil, false
 	}
 	return entries[p.selected], true
@@ -189,7 +200,7 @@ func (p *keyFilePickerModel) backspace() (string, bool, tea.Cmd, error) {
 		return "", false, p.changeDirectory(filepath.Dir(p.directory)), nil
 	}
 	_, size := utf8.DecodeLastRuneInString(p.query)
-	p.query, p.selected = p.query[:len(p.query)-size], 0
+	p.query, p.selected = p.query[:len(p.query)-size], firstPickerSelection
 	return "", false, nil, nil
 }
 
@@ -199,12 +210,12 @@ func (p *keyFilePickerModel) appendSearch(key tea.KeyPressMsg) {
 		return
 	}
 	p.query += key.Key().Text
-	p.selected = 0
+	p.selected = firstPickerSelection
 }
 
 // changeDirectory resets search state and reads the requested directory.
 func (p *keyFilePickerModel) changeDirectory(directory string) tea.Cmd {
-	p.directory, p.query, p.selected = directory, "", 0
+	p.directory, p.query, p.selected = directory, "", firstPickerSelection
 	p.entries, p.err = nil, nil
 	return readPickerDirectory(directory)
 }

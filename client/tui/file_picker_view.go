@@ -56,7 +56,7 @@ func (p *keyFilePickerModel) visibleEntryLines(entries []os.DirEntry) []string {
 	if len(entries) == 0 {
 		return []string{labelStyle.Render("No matching files or directories")}
 	}
-	start := max(0, p.selected-p.height/2)
+	start := max(firstPickerSelection, p.selected-p.height/2)
 	end := min(len(entries), start+p.height)
 	lines := make([]string, 0, end-start)
 	for i := start; i < end; i++ {

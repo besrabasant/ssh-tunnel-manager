@@ -19,6 +19,14 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.3] - 2026-12-06
+
+### Fixed
+- Avoid a nil-pointer panic when a tunnel closes while a forwarding connection retries after SSH reconnection.
+
+### Changed
+- Name the remaining terminal palette, layout, picker, local-host, and port-default values.
+
 ## [1.4.2] - 2026-12-06
 
 ### Changed
