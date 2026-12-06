@@ -27,8 +27,14 @@ jobs:
       - name: Check formatting
         run: |
           mapfile -t changed_go_files < <(git diff --name-only HEAD^ HEAD -- '*.go')
-          if ((${#changed_go_files[@]})); then
-            unformatted=$(gofmt -l "${changed_go_files[@]}")
+          existing_go_files=()
+          for file in "${changed_go_files[@]}"; do
+            if [[ -f "$file" ]]; then
+              existing_go_files+=("$file")
+            fi
+          done
+          if ((${#existing_go_files[@]})); then
+            unformatted=$(gofmt -l "${existing_go_files[@]}")
             if [ -n "$unformatted" ]; then
               printf '%s\n' "$unformatted"
               exit 1
