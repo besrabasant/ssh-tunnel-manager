@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.3.3] - 2026-12-06
+
+### Security
+- Restore owner-only permissions when reading legacy profile files.
+
 ## [1.3.2] - 2026-12-06
 
 ### Fixed
