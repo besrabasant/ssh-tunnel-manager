@@ -5,7 +5,6 @@ package tunnelmanager
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"net"
 	"strconv"
@@ -148,7 +147,7 @@ func (m *tunnelManager) registerConnection(port int, connection *ConnectionInfo)
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if m.closed {
-		return errors.New("tunnel manager is shutting down")
+		return ErrTunnelManagerShuttingDown
 	}
 	if _, exists := m.Connections[port]; exists {
 		return fmt.Errorf("tunnel already exists on local port %d", port)

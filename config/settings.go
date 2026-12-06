@@ -92,7 +92,7 @@ func validateDaemonSettings(settings Settings) error {
 }
 
 func isLoopbackHost(host string) bool {
-	return host == "localhost" || (net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback())
+	return host == LocalhostName || (net.ParseIP(host) != nil && net.ParseIP(host).IsLoopback())
 }
 
 // LoadOrCreateDaemonToken returns the persistent owner-only gRPC token.

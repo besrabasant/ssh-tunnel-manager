@@ -19,6 +19,12 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.4] - 2026-12-06
+
+### Changed
+- Name the daemon's accepted `localhost` alias.
+- Expose tunnel shutdown as a sentinel error so callers can classify registration failures.
+
 ## [1.4.3] - 2026-12-06
 
 ### Fixed

@@ -7,7 +7,7 @@ package config
 import "time"
 
 // AppVersion is updated by the release workflow.
-var AppVersion = "1.4.3"
+var AppVersion = "1.4.4"
 
 const (
 	// DefaultSSHPort is the SSH port used when none is supplied.
@@ -27,6 +27,9 @@ const DefaultDaemonPort = 50051
 
 // DefaultLocalHost confines local listeners to the machine.
 const DefaultLocalHost = "127.0.0.1"
+
+// LocalhostName is the hostname alias accepted for the daemon loopback address.
+const LocalhostName = "localhost"
 
 // DefaultDaemonHost confines the daemon API to the local machine.
 const DefaultDaemonHost = DefaultLocalHost
