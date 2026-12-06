@@ -1,9 +1,14 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
+// Package main starts the user-scoped sshtmd gRPC daemon.
 package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
-	"net"
 	"os"
 	"os/signal"
 	"syscall"
@@ -15,46 +20,54 @@ import (
 	"google.golang.org/grpc"
 )
 
+// main runs the daemon and reports startup or serving failures.
 func main() {
-	lis, err := net.Listen("tcp", ":"+config.Port)
-	if err != nil {
-		log.Fatalf("failed to listen: %v", err)
-	}
-
-	s := grpc.NewServer()
-
-	// Initialize components
-	m := tunnelmanager.NewTunnelManager()
-	cf := configmanager.NewManager(config.DefaultConfigDir)
-	svc := tunnelmanager.NewTunnelService(m, cf, config.DefaultConfigDir)
-
-	rpServer := &server{service: svc}
-	rpc.RegisterDaemonServiceServer(s, rpServer)
-
-	// restore tunnels that were active before restart
-	if err := svc.RestoreTunnels(context.Background()); err != nil {
-		log.Printf("failed to restore tunnels: %v", err)
-	}
-
-	// handle shutdown signals and persist tunnels
-	c := make(chan os.Signal, 1)
-	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		<-c
-		if err := svc.PersistTunnels(); err != nil {
-			log.Printf("failed to persist tunnels during shutdown: %v", err)
-		}
-		os.Exit(0)
-	}()
-
-	log.Printf("server listening at %v", lis.Addr())
-
-	if err := s.Serve(lis); err != nil {
-		if err := svc.PersistTunnels(); err != nil {
-			log.Printf("failed to persist tunnels during error: %v", err)
-		}
-		log.Fatalf("failed to serve: %v", err)
+	if err := runDaemon(); err != nil {
+		log.Fatal(err)
 	}
 }
 
-// remove unused functions
+// runDaemon creates a private local socket and serves the daemon API.
+func runDaemon() error {
+	grpcServer, service := newDaemonServer()
+	listener, socketPath, err := listenDaemonSocket()
+	if err != nil {
+		return err
+	}
+	defer closeDaemonSocket(listener, socketPath)
+	stopOnSignal(grpcServer, service)
+	log.Printf("server listening at %s", socketPath)
+	if err := grpcServer.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
+		if persistErr := service.PersistTunnels(); persistErr != nil {
+			log.Printf("failed to persist tunnels during error: %v", persistErr)
+		}
+		return fmt.Errorf("failed to serve daemon: %w", err)
+	}
+	return nil
+}
+
+// newDaemonServer constructs and registers the daemon's services.
+func newDaemonServer() (*grpc.Server, tunnelmanager.TunnelService) {
+	manager := tunnelmanager.NewTunnelManager()
+	configs := configmanager.NewManager(config.DefaultConfigDir)
+	service := tunnelmanager.NewTunnelService(manager, configs, config.DefaultConfigDir)
+	grpcServer := grpc.NewServer()
+	rpc.RegisterDaemonServiceServer(grpcServer, &server{service: service})
+	if err := service.RestoreTunnels(context.Background()); err != nil {
+		log.Printf("failed to restore tunnels: %v", err)
+	}
+	return grpcServer, service
+}
+
+// stopOnSignal persists active tunnels and gracefully stops the gRPC server.
+func stopOnSignal(grpcServer *grpc.Server, service tunnelmanager.TunnelService) {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		if err := service.PersistTunnels(); err != nil {
+			log.Printf("failed to persist tunnels during shutdown: %v", err)
+		}
+		grpcServer.GracefulStop()
+	}()
+}

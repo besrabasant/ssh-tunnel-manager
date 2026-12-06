@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tunnelmanager
 
 import (
@@ -45,7 +48,10 @@ func (m *tunnelManager) SaveActiveTunnels(path string) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, data, 0644)
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		return err
+	}
+	return os.Chmod(path, 0600)
 }
 
 // LoadActiveTunnels reads persisted tunnels from the given file.
