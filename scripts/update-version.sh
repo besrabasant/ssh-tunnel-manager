@@ -10,15 +10,13 @@ version="$1"
 version="${version#refs/tags/}"
 version="${version#v}"
 
-case "$version" in
-  ''|*[!0-9.]*|*..*|.*|*.)
-    echo "Invalid semantic version: $1" >&2
-    exit 1
-    ;;
-esac
+if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  echo "Invalid semantic version: $1" >&2
+  exit 1
+fi
 
 perl -0pi -e 's/var AppVersion = "[^"]+"/var AppVersion = "'"$version"'"/' config/config.go
-perl -0pi -e 's/\*\*SSH Tunnel Manager \(sshtm\) v[^*]+\*\*/**SSH Tunnel Manager (sshtm) v'"$version"'**/' README.md
+perl -0pi -e 's/Current version: \*\*v[^*]+\*\*/Current version: **v'"$version"'**/' README.md
 perl -0pi -e 's/sshtm_[0-9]+\.[0-9]+\.[0-9]+-1_amd64\.deb/sshtm_'"$version"'-1_amd64.deb/g' README.md
 perl -0pi -e 's/^pkgver=.*/pkgver='"$version"'/m' packaging/arch/PKGBUILD
 if [ -f packaging/arch/.SRCINFO ]; then

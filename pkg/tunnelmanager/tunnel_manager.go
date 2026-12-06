@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tunnelmanager
 
 import (
@@ -41,10 +44,14 @@ func (m *tunnelManager) recreateSSHClient(ci *ConnectionInfo, port int) error {
 	if err != nil {
 		return fmt.Errorf("couldn't parse private key %q: %v", ci.Config.KeyFile, err)
 	}
+	hostKeyCallback, err := knownHostsCallback()
+	if err != nil {
+		return err
+	}
 	cfg := &ssh.ClientConfig{
 		User:            ci.Config.User,
 		Auth:            []ssh.AuthMethod{ssh.PublicKeys(key)},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		HostKeyCallback: hostKeyCallback,
 		Timeout:         10 * time.Second,
 	}
 	client, err := ssh.Dial("tcp", sshServer, cfg)
@@ -237,6 +244,11 @@ func (m *tunnelManager) StartTunneling(ctx context.Context, entry configmanager.
 		errChan <- fmt.Errorf("couldn't parse private key %q: %v", keyFile, keyParseErr)
 		return
 	}
+	hostKeyCallback, hostKeyErr := knownHostsCallback()
+	if hostKeyErr != nil {
+		errChan <- hostKeyErr
+		return
+	}
 
 	// Define timeout for SSH connection
 	timeout := 10 * time.Second
@@ -247,7 +259,7 @@ func (m *tunnelManager) StartTunneling(ctx context.Context, entry configmanager.
 		Auth: []ssh.AuthMethod{
 			ssh.PublicKeys(key),
 		},
-		HostKeyCallback: ssh.InsecureIgnoreHostKey(),
+		HostKeyCallback: hostKeyCallback,
 		Timeout:         timeout,
 	}
 

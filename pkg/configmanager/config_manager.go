@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
+// Package configmanager reads and writes saved SSH tunnel profiles.
 package configmanager
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/ioutil"
 	"os"
@@ -93,24 +96,25 @@ func NewManager(dir string) ConfigManager {
 	return m
 }
 
+// ensurePersistenceDirExists creates the profile directory with private permissions.
 func (m *manager) ensurePersistenceDirExists() error {
-	if _, err := os.Stat(m.dir); errors.Is(err, os.ErrNotExist) {
-		err := os.MkdirAll(m.dir, os.ModePerm)
-		if err != nil {
-			return fmt.Errorf("couldn't create directory %s: %v", m.dir, err)
-		}
+	if err := os.MkdirAll(m.dir, 0700); err != nil {
+		return fmt.Errorf("couldn't create directory %s: %w", m.dir, err)
 	}
-	return nil
+	return os.Chmod(m.dir, 0700)
 }
 
+// AddConfiguration validates a profile name and stores its metadata privately.
 func (m *manager) AddConfiguration(entry Entry) error {
-
 	file, err := json.MarshalIndent(entry, "", " ")
 	if err != nil {
 		return fmt.Errorf("couldn't marshal entry %v to JSON: %v", entry, err)
 	}
-	filename := filepath.Join(m.dir, entry.Name+".json")
-	err = os.WriteFile(filename, file, 0644)
+	filename, err := configurationPath(m.dir, entry.Name)
+	if err != nil {
+		return err
+	}
+	err = writeConfigFile(filename, file)
 	if err != nil {
 		return fmt.Errorf("couldn't write file %s: %v", filename, err)
 	}
@@ -145,12 +149,21 @@ func (m *manager) GetConfigurations() ([]Entry, error) {
 	return entries, nil
 }
 
+// RemoveConfiguration removes a saved profile by its validated name.
 func (m *manager) RemoveConfiguration(entryName string) error {
-	return os.Remove(filepath.Join(m.dir, entryName+".json"))
+	filename, err := configurationPath(m.dir, entryName)
+	if err != nil {
+		return err
+	}
+	return os.Remove(filename)
 }
 
+// GetConfiguration loads a saved profile by its validated name.
 func (m *manager) GetConfiguration(entryName string) (Entry, error) {
-	filename := filepath.Join(m.dir, entryName+".json")
+	filename, err := configurationPath(m.dir, entryName)
+	if err != nil {
+		return Entry{}, err
+	}
 	byteValue, err := os.ReadFile(filename)
 	if err != nil {
 		return Entry{}, fmt.Errorf("couldn't read file %q: %v", filename, err)
@@ -163,14 +176,17 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 	return entry, nil
 }
 
+// UpdateConfiguration validates a profile name and replaces its stored metadata.
 func (m *manager) UpdateConfiguration(entry Entry) error {
-
 	file, err := json.MarshalIndent(entry, "", " ")
 	if err != nil {
 		return fmt.Errorf("couldn't marshal entry %v to JSON: %v", entry, err)
 	}
-	filename := filepath.Join(m.dir, entry.Name+".json")
-	err = os.WriteFile(filename, file, 0644)
+	filename, err := configurationPath(m.dir, entry.Name)
+	if err != nil {
+		return err
+	}
+	err = writeConfigFile(filename, file)
 	if err != nil {
 		return fmt.Errorf("couldn't write file %s: %v", filename, err)
 	}
