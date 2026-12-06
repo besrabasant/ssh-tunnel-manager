@@ -5,20 +5,22 @@
 package config
 
 // AppVersion is updated by the release workflow.
-var AppVersion = "1.1.6"
+var AppVersion = "1.2.0"
 
 // DefaultSSHPort is the SSH port used when none is supplied.
 const DefaultSSHPort = "22"
 
-// Host and Port identify the legacy local gRPC endpoint.
-const Host = "localhost"
+// DefaultDaemonPort is the initial local gRPC port written to settings.toml.
+const DefaultDaemonPort = 50051
 
-const Port = "50051"
+// DefaultDaemonHost confines the daemon API to the local machine.
+const DefaultDaemonHost = "127.0.0.1"
 
-const Address = Host + ":" + Port
+// SettingsFile is the TOML file containing user-editable settings.
+const SettingsFile = "settings.toml"
 
-// DaemonSocketFile is the user-scoped daemon socket filename.
-const DaemonSocketFile = "sshtmd.sock"
+// DaemonTokenFile stores the private token used by local gRPC clients.
+const DaemonTokenFile = "daemon.token"
 
 const ConfigDirFlagName = "config-dir"
 

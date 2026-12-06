@@ -1,10 +1,15 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 // Package formatters contains the terminal presentation layer for sshtm.
 package formatters
 
 import (
 	"fmt"
 	"io"
+	"net"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
@@ -72,7 +77,8 @@ func (f ConfigurationListFormatter) Format(response *rpc.ListConfigurationsRespo
 		}
 		writeLine(&output, f.styles.heading.Render(":"+formatPort(cfg.GetLocalPort())))
 		writeConnectionProperty(&output, f.styles, "Connection:", cfg.GetName()+descriptionSuffix(cfg.GetDescription(), f.styles.muted))
-		writeConnectionProperty(&output, f.styles, "Remote Address:", fmt.Sprintf("%s:%d", cfg.GetRemoteHost(), cfg.GetRemotePort()))
+		remoteAddress := net.JoinHostPort(strings.Trim(cfg.GetRemoteHost(), "[]"), strconv.Itoa(int(cfg.GetRemotePort())))
+		writeConnectionProperty(&output, f.styles, "Remote Address:", remoteAddress)
 		writeConnectionProperty(&output, f.styles, "Local Address:", localAddress(cfg.GetLocalPort()))
 		writeConnectionProperty(&output, f.styles, "SSH server:", cfg.GetServer())
 		writeConnectionProperty(&output, f.styles, "User:", cfg.GetUser())

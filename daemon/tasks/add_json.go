@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
@@ -13,10 +16,10 @@ import (
 // AddConfigurationJSON is a structured variant of AddConfiguration that returns statusmessagedata.
 // It preserves the same validation and duplicate checks as the string-based task.
 func AddConfigurationJSON(ctx context.Context, req *pb.AddOrUpdateConfigurationRequest) (*pb.MutationResponse, error) {
-	if req == nil || req.Data == nil || req.Data.Name == "" {
+	if req == nil || req.Data == nil || req.Name == "" || req.Name != req.Data.Name {
 		return &pb.MutationResponse{
 			Status:  pb.ResponseStatus_Error,
-			Message: "missing config name",
+			Message: "configuration name must match data.name",
 		}, nil
 	}
 

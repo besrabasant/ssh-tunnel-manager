@@ -7,7 +7,6 @@ package configmanager
 import (
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,29 +43,13 @@ func (e Entries) Filter(predicate func(*Entry) bool) Entries {
 }
 
 func (e *Entry) Validate() error {
-	errors := make([]string, 0)
-	var errorIfNotValid = func(value interface{}, key string) {
-		if valStr, ok := value.(string); ok && valStr == "" {
-			errors = append(errors, key+" is required.")
-		}
-
-		if valInt, ok := value.(int); ok && valInt == 0 {
-			errors = append(errors, key+" is required.")
-		}
+	if strings.TrimSpace(e.Name) == "" || strings.TrimSpace(e.Server) == "" || strings.TrimSpace(e.User) == "" || strings.TrimSpace(e.KeyFile) == "" || strings.TrimSpace(e.RemoteHost) == "" {
+		return fmt.Errorf("name, server, user, key file, and remote host are required")
 	}
-
-	errorIfNotValid(e.Name, "Name")
-	errorIfNotValid(e.Server, "Server")
-	errorIfNotValid(e.User, "User")
-	errorIfNotValid(e.KeyFile, "KeyFile")
-	errorIfNotValid(e.RemoteHost, "RemoteHost")
-	errorIfNotValid(e.RemotePort, "RemotePort")
-
-	if len(errors) == 0 {
-		return nil
+	if e.RemotePort < 1 || e.RemotePort > 65535 || e.LocalPort < 0 || e.LocalPort > 65535 {
+		return fmt.Errorf("remote port must be 1-65535 and local port must be 0-65535")
 	}
-
-	return fmt.Errorf("Entry is not valid. %s", strings.Join(errors, " "))
+	return nil
 }
 
 // ConfigManager manages SSH entries
@@ -106,6 +89,9 @@ func (m *manager) ensurePersistenceDirExists() error {
 
 // AddConfiguration validates a profile name and stores its metadata privately.
 func (m *manager) AddConfiguration(entry Entry) error {
+	if err := entry.Validate(); err != nil {
+		return err
+	}
 	file, err := json.MarshalIndent(entry, "", " ")
 	if err != nil {
 		return fmt.Errorf("couldn't marshal entry %v to JSON: %v", entry, err)
@@ -124,7 +110,7 @@ func (m *manager) AddConfiguration(entry Entry) error {
 func (m *manager) GetConfigurations() ([]Entry, error) {
 
 	entries := make([]Entry, 0)
-	files, err := ioutil.ReadDir(m.dir)
+	files, err := os.ReadDir(m.dir)
 	if err != nil {
 		return entries, fmt.Errorf("couldn't read directory %s: %v", m.dir, err)
 	}
@@ -134,7 +120,7 @@ func (m *manager) GetConfigurations() ([]Entry, error) {
 			continue
 		}
 
-		byteValue, err := ioutil.ReadFile(filepath.Join(m.dir, file.Name()))
+		byteValue, err := os.ReadFile(filepath.Join(m.dir, file.Name()))
 		if err != nil {
 			return entries, fmt.Errorf("couldn't read file %s: %v", file.Name(), err)
 		}
@@ -178,6 +164,9 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 
 // UpdateConfiguration validates a profile name and replaces its stored metadata.
 func (m *manager) UpdateConfiguration(entry Entry) error {
+	if err := entry.Validate(); err != nil {
+		return err
+	}
 	file, err := json.MarshalIndent(entry, "", " ")
 	if err != nil {
 		return fmt.Errorf("couldn't marshal entry %v to JSON: %v", entry, err)

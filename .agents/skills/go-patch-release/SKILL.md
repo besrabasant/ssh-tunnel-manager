@@ -1,16 +1,16 @@
 ---
 name: go-patch-release
-description: Prepare and deploy a patch release for this Go repository using its GitHub Release and AUR workflows.
+description: Prepare and deploy patch or minor releases for this Go repository using its GitHub Release and AUR workflows.
 ---
 
-# Go patch release
+# Go release
 
-Use this skill when asked to prepare or deploy a Go patch release for SSH Tunnel Manager. Follow the Go direction in `AGENTS.md`; do not switch to the Rust migration PR.
+Use this skill when asked to prepare or deploy a Go patch or minor release for SSH Tunnel Manager. Follow the Go direction in `AGENTS.md`; do not switch to the Rust migration PR.
 
 ## Prepare
 
 - Refresh `origin` and tags, inspect the current branch and worktree, and preserve unrelated or user-authored changes.
-- Choose the next patch version from the latest release tag. Review the fixes and security findings, update `CHANGELOG.md`, then synchronize app, README, Arch, and Debian version metadata with `scripts/update-version.sh <version>`.
+- Choose the next patch or minor version from the latest release tag according to the approved scope. Review the fixes and security findings, update `CHANGELOG.md`, then synchronize app, README, Arch, and Debian version metadata with `scripts/update-version.sh <version>`.
 - Run `scripts/release-preflight.sh <version>`. Resolve failures before committing. Do not claim a release is ready if a required check or artifact build fails.
 - Review the exact diff, confirm `.SRCINFO` matches `PKGBUILD` in an Arch environment, and make a release commit on a branch based on the Go `master` line.
 

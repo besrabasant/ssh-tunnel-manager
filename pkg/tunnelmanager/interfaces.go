@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tunnelmanager
 
 import (
@@ -11,9 +14,8 @@ type TunnelManager interface {
 	CreateResultChannels() (chan string, chan error)
 	StartTunneling(ctx context.Context, entry configmanager.Entry, localPort int, resultChan chan<- string, errChan chan<- error)
 	SaveActiveTunnels(path string) error
-	GetResultChan() <-chan string
-	GetErrChan() <-chan error
 	GetConnections() SSHConnections
+	StopConnection(port int, name string) bool
 	Shutdown()
 }
 

@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tunnelmanager
 
 import (
@@ -15,43 +18,94 @@ type ConnectionInfo struct {
 	Listener    net.Listener        // Network listener for the local side of the SSH tunnel
 	LocalAddr   string              // Local address where the tunnel's listener is bound
 	RemoteAddr  string              // Remote address to which the tunnel connects
+	LocalPort   int                 // Bound local TCP port used as the manager key
 	Connections []net.Conn          // Slice of net.Conn representing active connections over this tunnel
 	Config      configmanager.Entry // Configuration entry, assuming this is a struct from the 'configmanager' package
 	Cancel      func()              // Function to call to cleanly shutdown or cancel the tunnel/connection
-	clientMu    sync.RWMutex
+	stateMu     sync.RWMutex
 	reconnectMu sync.Mutex
+	closed      bool
 }
 
 func (c *ConnectionInfo) getClient() *ssh.Client {
-	c.clientMu.RLock()
-	defer c.clientMu.RUnlock()
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
 	return c.Client
 }
 
 // replaceClient swaps the SSH client without racing with tunnel goroutines
 // that are using the current client. The old client is closed after the swap
 // so connections that survived the network transition cannot linger.
-func (c *ConnectionInfo) replaceClient(client *ssh.Client) {
-	c.clientMu.Lock()
+func (c *ConnectionInfo) replaceClient(client *ssh.Client) bool {
+	c.stateMu.Lock()
+	if c.closed {
+		c.stateMu.Unlock()
+		_ = client.Close()
+		return false
+	}
 	old := c.Client
 	c.Client = client
-	c.clientMu.Unlock()
+	c.stateMu.Unlock()
 
 	if old != nil && old != client {
 		_ = old.Close()
 	}
+	return true
 }
 
 // Add new connection
 func (c *ConnectionInfo) AddConnection(conn net.Conn) {
+	c.stateMu.Lock()
+	if c.closed {
+		c.stateMu.Unlock()
+		_ = conn.Close()
+		return
+	}
+	defer c.stateMu.Unlock()
 	c.Connections = append(c.Connections, conn)
 }
 
+// GetListener returns the current local listener under the connection lock.
+func (c *ConnectionInfo) GetListener() net.Listener {
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return c.Listener
+}
+
+// SetListener publishes the bound local listener before SSH setup begins.
+func (c *ConnectionInfo) SetListener(listener net.Listener) {
+	c.stateMu.Lock()
+	if c.closed {
+		c.stateMu.Unlock()
+		_ = listener.Close()
+		return
+	}
+	c.Listener = listener
+	c.stateMu.Unlock()
+}
+
+// SetClientAndListener publishes a fully established tunnel to its workers.
+func (c *ConnectionInfo) SetClientAndListener(client *ssh.Client, listener net.Listener) bool {
+	c.stateMu.Lock()
+	if c.closed {
+		c.stateMu.Unlock()
+		_ = client.Close()
+		if listener != nil {
+			_ = listener.Close()
+		}
+		return false
+	}
+	c.Client = client
+	c.Listener = listener
+	c.stateMu.Unlock()
+	return true
+}
+
 func (c *ConnectionInfo) StopClient() {
-	c.clientMu.Lock()
+	c.stateMu.Lock()
 	client := c.Client
 	c.Client = nil
-	c.clientMu.Unlock()
+	c.stateMu.Unlock()
 
 	if client != nil {
 		if err := client.Close(); err != nil {
@@ -61,30 +115,55 @@ func (c *ConnectionInfo) StopClient() {
 }
 
 func (c *ConnectionInfo) StopListeners() {
-	if c.Listener != nil {
-		connListener := c.Listener
-		if err := connListener.Close(); err != nil {
+	c.stateMu.Lock()
+	listener := c.Listener
+	c.Listener = nil
+	c.stateMu.Unlock()
+	if listener != nil {
+		if err := listener.Close(); err != nil {
 			fmt.Println("Error closing listener:", err)
 		}
 	}
 }
 
 func (c *ConnectionInfo) KillAllConnections() {
-	for _, conn := range c.Connections {
+	c.stateMu.Lock()
+	connections := append([]net.Conn(nil), c.Connections...)
+	c.Connections = nil
+	c.stateMu.Unlock()
+	for _, conn := range connections {
 		if err := conn.Close(); err != nil {
 			fmt.Println("Failed to close connection:", err)
 		}
 	}
-	c.Connections = nil // Reset the slice to clear references and help with garbage collection
+}
+
+// RemoveConnection forgets and closes one forwarded local connection.
+func (c *ConnectionInfo) RemoveConnection(connection net.Conn) {
+	c.stateMu.Lock()
+	for index, current := range c.Connections {
+		if current == connection {
+			c.Connections = append(c.Connections[:index], c.Connections[index+1:]...)
+			break
+		}
+	}
+	c.stateMu.Unlock()
+	_ = connection.Close()
 }
 
 // Method to clear all connections safely and effectively
 func (c *ConnectionInfo) ClearConnection() {
+	c.stateMu.Lock()
+	if c.closed {
+		c.stateMu.Unlock()
+		return
+	}
+	c.closed = true
+	c.stateMu.Unlock()
 	if c.Cancel != nil {
 		c.Cancel()
 	}
 	c.StopClient()         // Ensures all connections are closed first
 	c.StopListeners()      // Ensures all connections are closed first
 	c.KillAllConnections() // Ensures all connections are closed first
-	c.Connections = nil    // Clears the slice completely to release resources
 }

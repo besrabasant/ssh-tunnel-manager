@@ -2,7 +2,7 @@
 
 SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starting, listing, and stopping SSH local port-forwarding tunnels. It is useful when you frequently connect to the same private services through SSH and want reusable tunnel profiles instead of typing long `ssh -L` commands.
 
-Current version: **v1.1.6**
+Current version: **v1.2.0**
 
 ## What it does
 
@@ -11,13 +11,23 @@ Current version: **v1.1.6**
   ```sh
   ssh -L [LOCAL_IP:]LOCAL_PORT:DESTINATION:DESTINATION_PORT [USER@]SSH_SERVER
   ```
-- Runs through a background daemon (`sshtmd`) that the CLI (`sshtm`) communicates with over a private Unix socket using gRPC.
+- Runs through a background daemon (`sshtmd`) that the CLI (`sshtm`) communicates with over an authenticated loopback TCP endpoint using gRPC.
+
+The daemon endpoint is configured in `~/.ssh-tunnel-manager/settings.toml`:
+
+```toml
+[daemon]
+host = "127.0.0.1"
+port = 50051
+```
+
+The host must be a loopback IP address or `localhost`. The daemon creates a private token in `~/.ssh-tunnel-manager/daemon.token`; keep the configuration directory owner-only. Restart the daemon after changing the endpoint.
 
 Before starting a tunnel, make sure the SSH server key is present in `~/.ssh/known_hosts` and verify its fingerprint through a trusted channel. Unknown or changed server keys are rejected.
 
 ## Requirements
 
-- **Go 1.26 or later** for building from source.
+- **Go 1.26.11 or later** for building from source.
 - **Git** for cloning the repository.
 
 - **systemd user services** on Linux or **LaunchAgents** on macOS for the installed daemon service.
@@ -68,7 +78,7 @@ Build a Debian package using the files in `packaging/debian`:
 ```sh
 cd packaging/debian
 dpkg-buildpackage -us -uc
-sudo dpkg -i ../sshtm_1.1.6-1_amd64.deb
+sudo dpkg -i ../sshtm_1.2.0-1_amd64.deb
 ```
 
 ## Uninstallation
@@ -203,7 +213,7 @@ make build_all     # linux + macos
 You can pass an explicit version into builds:
 
 ```sh
-make VERSION=1.1.6 build_all
+make VERSION=1.2.0 build_all
 ```
 
 ### Run tests

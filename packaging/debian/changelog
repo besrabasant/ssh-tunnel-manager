@@ -1,3 +1,12 @@
+sshtm (1.2.0-1) unstable; urgency=medium
+
+  * Configure the authenticated loopback daemon endpoint through settings.toml.
+  * Fix cancellable tunnel startup, lifecycle synchronization, and atomic persistence.
+  * Validate profile requests and port ranges and format IPv6 endpoints correctly.
+  * Add Go CI checks and pin release workflow actions.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 00:00:00 +0000
+
 sshtm (1.1.6-1) unstable; urgency=medium
 
   * Secure the local daemon API with an owner-only Unix socket.

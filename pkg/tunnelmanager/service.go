@@ -1,9 +1,11 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tunnelmanager
 
 import (
 	"context"
 	"fmt"
-	"net"
 	"path/filepath"
 	"strings"
 
@@ -31,72 +33,73 @@ func (s *tunnelService) StartTunnel(ctx context.Context, configName string, loca
 	if err != nil {
 		return "", fmt.Errorf("couldn't get configuration %q: %v", configName, err)
 	}
-
-	actualPort := localPort
-	if actualPort == -1 {
-		actualPort = int32(cfg.LocalPort)
+	actualPort := configuredPort(localPort, cfg.LocalPort)
+	if s.portIsActive(actualPort) {
+		return portConflictMessage(actualPort), nil
 	}
+	return s.startTunnel(ctx, cfg, actualPort)
+}
 
-	if actualPort == 0 {
-		var err error
-		actualPortInt, err := s.generateRandomPort()
-		if err != nil {
-			return "", fmt.Errorf("failed to generate random port: %v", err)
-		}
-		actualPort = int32(actualPortInt)
+func configuredPort(requested int32, saved int) int32 {
+	if requested == -1 {
+		return int32(saved)
 	}
+	return requested
+}
 
-	// Check for open connections
-	for port := range s.manager.GetConnections() {
-		if port == int(actualPort) {
-			return fmt.Sprintf("\nCannot start tunnel as connection is already open on port %d\n", actualPort), nil
-		}
+func (s *tunnelService) portIsActive(port int32) bool {
+	if port == 0 {
+		return false
 	}
+	_, exists := s.manager.GetConnections()[int(port)]
+	return exists
+}
 
+func portConflictMessage(port int32) string {
+	return fmt.Sprintf("\nCannot start tunnel as connection is already open on port %d\n", port)
+}
+
+func (s *tunnelService) startTunnel(ctx context.Context, cfg configmanager.Entry, port int32) (string, error) {
 	resultChan, errChan := s.manager.CreateResultChannels()
-	go s.manager.StartTunneling(context.Background(), cfg, int(actualPort), resultChan, errChan)
-
-	// Collect results from the channels created for this start request.
-	var output string
-loop:
-	for {
-		select {
-		case result, ok := <-resultChan:
-			if !ok {
-				break loop
-			}
-			output += result + "\n"
-		case err, ok := <-errChan:
-			if ok && err != nil {
-				output += fmt.Sprintf("Failed to start tunneling: %v\n", err)
-			}
-		}
+	go s.manager.StartTunneling(ctx, cfg, int(port), resultChan, errChan)
+	output, startErr := collectStartResult(resultChan, errChan)
+	if startErr != nil {
+		return output, fmt.Errorf("failed to start tunnel: %w", startErr)
 	}
-
-	s.PersistTunnels()
+	if err := s.PersistTunnels(); err != nil {
+		return output, fmt.Errorf("persist active tunnels: %w", err)
+	}
 	return output, nil
 }
 
-func (s *tunnelService) StopTunnel(ctx context.Context, configName string, localPort int32) (string, error) {
+func collectStartResult(results <-chan string, failures <-chan error) (string, error) {
 	var output strings.Builder
-	var connInfo *ConnectionInfo
-	var connPort int
-
-	connections := s.manager.GetConnections()
-
-	if configName != "" {
-		for port, ci := range connections {
-			if ci.Config.Name == configName {
-				connInfo = ci
-				connPort = port
-				break
-			}
-		}
-	} else {
-		connPort = int(localPort)
-		connInfo = connections[connPort]
+	var startErr error
+	for results != nil || failures != nil {
+		collectStartMessage(&output, &startErr, &results, &failures)
 	}
+	return output.String(), startErr
+}
 
+func collectStartMessage(output *strings.Builder, startErr *error, results *<-chan string, failures *<-chan error) {
+	select {
+	case result, ok := <-*results:
+		if ok {
+			output.WriteString(result + "\n")
+		} else {
+			*results = nil
+		}
+	case err, ok := <-*failures:
+		if ok && err != nil {
+			*startErr = err
+		} else if !ok {
+			*failures = nil
+		}
+	}
+}
+
+func (s *tunnelService) StopTunnel(ctx context.Context, configName string, localPort int32) (string, error) {
+	connPort, connInfo := s.findConnection(configName, localPort)
 	if connInfo == nil {
 		if configName != "" {
 			return fmt.Sprintf("Did not find any connection for configuration %s", configName), nil
@@ -104,11 +107,28 @@ func (s *tunnelService) StopTunnel(ctx context.Context, configName string, local
 		return fmt.Sprintf("Did not find any connection on port %d", localPort), nil
 	}
 
-	output.WriteString(fmt.Sprintf("\nClosing existing connection on port %d for %s\n", connPort, connInfo.Config.Name))
-	connInfo.ClearConnection()
+	output := fmt.Sprintf("\nClosing existing connection on port %d for %s\n", connPort, connInfo.Config.Name)
+	if !s.manager.StopConnection(connPort, connInfo.Config.Name) {
+		return "", fmt.Errorf("tunnel on port %d changed while stopping", connPort)
+	}
+	if err := s.PersistTunnels(); err != nil {
+		return output, fmt.Errorf("persist active tunnels: %w", err)
+	}
+	return output, nil
+}
 
-	s.PersistTunnels()
-	return output.String(), nil
+func (s *tunnelService) findConnection(name string, localPort int32) (int, *ConnectionInfo) {
+	connections := s.manager.GetConnections()
+	if name == "" {
+		port := int(localPort)
+		return port, connections[port]
+	}
+	for port, connection := range connections {
+		if connection.Config.Name == name {
+			return port, connection
+		}
+	}
+	return 0, nil
 }
 
 func (s *tunnelService) ListActiveTunnels(ctx context.Context) ([]ActiveTunnel, error) {
@@ -136,11 +156,20 @@ func (s *tunnelService) RestoreTunnels(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, t := range tunnels {
-		// Start in background to avoid blocking daemon startup
-		go s.StartTunnel(context.Background(), t.ConfigName, int32(t.LocalPort))
-	}
+	s.restoreTunnels(ctx, tunnels)
 	return nil
+}
+
+func (s *tunnelService) restoreTunnels(ctx context.Context, tunnels []ActiveTunnel) {
+	for _, tunnel := range tunnels {
+		go s.restoreTunnel(ctx, tunnel)
+	}
+}
+
+func (s *tunnelService) restoreTunnel(ctx context.Context, tunnel ActiveTunnel) {
+	if _, err := s.StartTunnel(ctx, tunnel.ConfigName, int32(tunnel.LocalPort)); err != nil {
+		fmt.Printf("failed to restore tunnel %q: %v\n", tunnel.ConfigName, err)
+	}
 }
 
 func (s *tunnelService) PersistTunnels() error {
@@ -152,27 +181,4 @@ func (s *tunnelService) PersistTunnels() error {
 }
 func (s *tunnelService) GetManager() TunnelManager {
 	return s.manager
-}
-
-func (s *tunnelService) generateRandomPort() (int, error) {
-	// Listen on port 0 to bind to a random available port
-	listener, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
-		return 0, err
-	}
-	defer listener.Close()
-
-	// Extract the port number from the listener address
-	_, port, err := net.SplitHostPort(listener.Addr().String())
-	if err != nil {
-		return 0, err
-	}
-
-	// Convert the port number to an integer
-	randomPort, err := net.LookupPort("tcp", port)
-	if err != nil {
-		return 0, err
-	}
-
-	return randomPort, nil
 }

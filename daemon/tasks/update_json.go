@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
@@ -12,8 +15,8 @@ import (
 )
 
 func UpdateConfigurationJSON(ctx context.Context, req *pb.AddOrUpdateConfigurationRequest, service tunnelmanager.TunnelService) (*pb.MutationResponse, error) {
-	if req == nil || req.Data == nil || req.Data.Name == "" {
-		return &pb.MutationResponse{Status: pb.ResponseStatus_Error, Message: "missing config name"}, nil
+	if req == nil || req.Data == nil || req.Name == "" || req.Name != req.Data.Name {
+		return &pb.MutationResponse{Status: pb.ResponseStatus_Error, Message: "configuration name must match data.name"}, nil
 	}
 
 	// Block update if there's an active connection using this config (same behavior as legacy string RPC)

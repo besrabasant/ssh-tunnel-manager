@@ -9,8 +9,10 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
@@ -27,16 +29,25 @@ func main() {
 	}
 }
 
-// runDaemon creates a private local socket and serves the daemon API.
+// runDaemon binds the configured authenticated loopback endpoint and serves the daemon API.
 func runDaemon() error {
-	grpcServer, service := newDaemonServer()
-	listener, socketPath, err := listenDaemonSocket()
+	settings, err := config.LoadDaemonSettings()
 	if err != nil {
 		return err
 	}
-	defer closeDaemonSocket(listener, socketPath)
+	token, err := config.LoadOrCreateDaemonToken()
+	if err != nil {
+		return err
+	}
+	grpcServer, service := newDaemonServer(token)
+	address := net.JoinHostPort(settings.Daemon.Host, strconv.Itoa(settings.Daemon.Port))
+	listener, err := net.Listen("tcp", address)
+	if err != nil {
+		return fmt.Errorf("listen on daemon address %q: %w", address, err)
+	}
+	defer listener.Close()
 	stopOnSignal(grpcServer, service)
-	log.Printf("server listening at %s", socketPath)
+	log.Printf("server listening at %s", address)
 	if err := grpcServer.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
 		if persistErr := service.PersistTunnels(); persistErr != nil {
 			log.Printf("failed to persist tunnels during error: %v", persistErr)
@@ -47,11 +58,11 @@ func runDaemon() error {
 }
 
 // newDaemonServer constructs and registers the daemon's services.
-func newDaemonServer() (*grpc.Server, tunnelmanager.TunnelService) {
+func newDaemonServer(token string) (*grpc.Server, tunnelmanager.TunnelService) {
 	manager := tunnelmanager.NewTunnelManager()
 	configs := configmanager.NewManager(config.DefaultConfigDir)
 	service := tunnelmanager.NewTunnelService(manager, configs, config.DefaultConfigDir)
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(daemonAuthInterceptor(token)))
 	rpc.RegisterDaemonServiceServer(grpcServer, &server{service: service})
 	if err := service.RestoreTunnels(context.Background()); err != nil {
 		log.Printf("failed to restore tunnels: %v", err)

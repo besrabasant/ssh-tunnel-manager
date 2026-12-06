@@ -1,7 +1,12 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tui
 
 import (
 	"fmt"
+	"net"
+	"strconv"
 	"strings"
 
 	"github.com/gdamore/tcell/v2"
@@ -148,7 +153,7 @@ func populateList(s *State) {
 			marker = "[green]● [-]"
 		}
 		main := marker + " " + e.Name
-		secondary := fmt.Sprintf("%d->%s:%d", e.LocalPort, e.RemoteHost, e.RemotePort)
+		secondary := fmt.Sprintf("%d->%s", e.LocalPort, net.JoinHostPort(strings.Trim(e.RemoteHost, "[]"), strconv.Itoa(e.RemotePort)))
 		cfg := e
 		s.List.AddItem(main, secondary, 0, func() { startOrKillSelected(s, cfg) })
 	}
@@ -176,7 +181,7 @@ func decorateListActive(s *State) {
 			marker = "[green]● [-]"
 		}
 		main := marker + " " + e.Name
-		secondary := fmt.Sprintf("%d->%s:%d", e.LocalPort, e.RemoteHost, e.RemotePort)
+		secondary := fmt.Sprintf("%d->%s", e.LocalPort, net.JoinHostPort(strings.Trim(e.RemoteHost, "[]"), strconv.Itoa(e.RemotePort)))
 		cfg := e
 		s.List.AddItem(main, secondary, 0, func() { startOrKillSelected(s, cfg) })
 	}
