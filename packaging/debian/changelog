@@ -1,3 +1,11 @@
+sshtm (1.3.0-1) unstable; urgency=medium
+
+  * Add the Bubble Tea v2 configuration dashboard and CRUD forms.
+  * Add fuzzy private-key file browsing with absolute-path selection.
+  * Add scrolling field navigation and Escape form cancellation.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 16:45:29 +0530
+
 sshtm (1.2.0-1) unstable; urgency=medium
 
   * Configure the authenticated loopback daemon endpoint through settings.toml.

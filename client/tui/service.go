@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tui
 
 import (
@@ -46,6 +49,20 @@ func LoadConfigs(_ string) ([]configmanager.Entry, error) {
 		})
 	}
 	return outs, nil
+}
+
+// LoadConfig returns the saved profile with the requested name.
+func LoadConfig(name string) (configmanager.Entry, error) {
+	configs, err := LoadConfigs("")
+	if err != nil {
+		return configmanager.Entry{}, err
+	}
+	for _, entry := range configs {
+		if entry.Name == name {
+			return entry, nil
+		}
+	}
+	return configmanager.Entry{}, fmt.Errorf("configuration %q not found", name)
 }
 func LoadActive() ([]Active, error) {
 	c, cleanup, err := lib.CreateDaemonServiceClient()
