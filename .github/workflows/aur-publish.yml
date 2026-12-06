@@ -19,15 +19,15 @@ jobs:
     container:
       image: archlinux:latest
     steps:
+      - name: Install base tools
+        run: |
+          pacman -Sy --noconfirm base-devel git openssh
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Install base tools
-        run: |
-          pacman -Sy --noconfirm base-devel git openssh
 
       - name: Verify release tag belongs to master
         run: |
