@@ -32,10 +32,14 @@ func newConfigurationForm(initial configmanager.Entry, editing bool) (*huh.Form,
 
 // buildConfigurationForm groups connection and forwarding fields into pages.
 func buildConfigurationForm(v *configFormValues, editing bool) *huh.Form {
-	connection := connectionFields(v, editing)
-	forwarding := forwardingFields(v)
-	return huh.NewForm(huh.NewGroup(connection...).Title(connectionTitle(v, editing)),
-		huh.NewGroup(forwarding...).Title("Port forwarding")).WithShowErrors(true)
+	fields := connectionFields(v, editing)
+	fields = append(fields, forwardingFields(v)...)
+	keymap := huh.NewDefaultKeyMap()
+	keymap.Quit.SetKeys("esc", "ctrl+c")
+	keymap.Input.Next.SetKeys("down", "tab", "enter")
+	keymap.Input.Prev.SetKeys("up", "shift+tab")
+	group := huh.NewGroup(fields...).Title(connectionTitle(v, editing))
+	return huh.NewForm(group).WithKeyMap(keymap).WithShowErrors(true)
 }
 
 // connectionTitle labels the existing profile while keeping its name immutable.
@@ -51,7 +55,7 @@ func connectionFields(v *configFormValues, editing bool) []huh.Field {
 	fields := []huh.Field{requiredInput("description", "Description", &v.description, false),
 		requiredInput("server", "SSH server (host[:port])", &v.server, true),
 		requiredInput("user", "SSH user", &v.user, true),
-		requiredInput("key", "Private key file", &v.keyFile, true)}
+		requiredInput("key", "Private key file (Ctrl+O to browse)", &v.keyFile, true)}
 	if !editing {
 		fields = append([]huh.Field{requiredInput("name", "Configuration name", &v.name, true)}, fields...)
 	}
@@ -140,11 +144,14 @@ func promptResult(final tea.Model) (configmanager.Entry, error) {
 
 // configPromptModel adapts Huh's form model to the Bubble Tea CLI program.
 type configPromptModel struct {
-	form    *huh.Form
-	values  *configFormValues
-	initial configmanager.Entry
-	entry   configmanager.Entry
-	err     error
+	form       *huh.Form
+	picker     *keyFilePickerModel
+	pickerOpen bool
+	height     int
+	values     *configFormValues
+	initial    configmanager.Entry
+	entry      configmanager.Entry
+	err        error
 }
 
 // Init starts the Huh form event loop.
@@ -152,9 +159,41 @@ func (m *configPromptModel) Init() tea.Cmd { return m.form.Init() }
 
 // Update forwards events to Huh and exits after submission or cancellation.
 func (m *configPromptModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	m.updatePromptSize(msg)
+	if m.pickerOpen {
+		return m.updatePromptPicker(msg)
+	}
+	if shouldBrowseKeyFile(msg, m.form) {
+		return m.openPromptPicker()
+	}
 	var command tea.Cmd
 	m.form, command = updateHuhForm(m.form, msg)
 	return m.finishPrompt(command)
+}
+
+// updatePromptSize remembers terminal height while Huh owns input.
+func (m *configPromptModel) updatePromptSize(msg tea.Msg) {
+	if size, ok := msg.(tea.WindowSizeMsg); ok {
+		m.height = size.Height
+	}
+}
+
+// updatePromptPicker advances the file browser and retains its selected path.
+func (m *configPromptModel) updatePromptPicker(msg tea.Msg) (tea.Model, tea.Cmd) {
+	_, done, command, err := updateKeyFilePicker(m.picker, m.form, m.values, msg)
+	if done {
+		m.pickerOpen = false
+	}
+	if err != nil {
+		m.err = err
+	}
+	return m, command
+}
+
+// openPromptPicker opens the private-key browser for the standalone form.
+func (m *configPromptModel) openPromptPicker() (tea.Model, tea.Cmd) {
+	m.picker, m.pickerOpen = newKeyFilePicker(m.values.keyFile, m.height), true
+	return m, m.picker.Init()
 }
 
 // finishPrompt stores the result and exits when the form reaches a terminal state.
@@ -172,7 +211,11 @@ func (m *configPromptModel) finishPrompt(command tea.Cmd) (tea.Model, tea.Cmd) {
 
 // View renders the active form in the alternate screen.
 func (m *configPromptModel) View() tea.View {
-	view := tea.NewView(m.form.View())
+	content := m.form.View()
+	if m.pickerOpen {
+		content = keyFilePickerView(m.picker)
+	}
+	view := tea.NewView(content)
 	view.AltScreen = true
 	return view
 }

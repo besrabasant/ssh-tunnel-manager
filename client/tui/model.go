@@ -18,6 +18,8 @@ type dashboardModel struct {
 	active        map[string]int
 	list          list.Model
 	form          *huh.Form
+	picker        *keyFilePickerModel
+	pickerOpen    bool
 	formValues    *configFormValues
 	formInitial   configmanager.Entry
 	formEditing   bool

@@ -28,6 +28,9 @@ func (m *dashboardModel) View() tea.View {
 	content := m.dashboardView()
 	if m.form != nil {
 		content = m.formView()
+		if m.pickerOpen {
+			content = keyFilePickerView(m.picker)
+		}
 	}
 	view := tea.NewView(content)
 	view.AltScreen = true
@@ -59,7 +62,7 @@ func (m *dashboardModel) formView() string {
 	}
 	body := borderStyle.Width(max(42, m.width-4)).Render(m.form.View())
 	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render(title), body,
-		labelStyle.Render("Tab/Enter: next  Shift+Tab: back  Esc: cancel"))
+		labelStyle.Render("↑/↓: move through fields  Tab/Enter: next  Shift+Tab: back  Esc: cancel  Ctrl+O: browse key"))
 }
 
 // detailsView renders the selected profile's SSH and forwarding settings.
