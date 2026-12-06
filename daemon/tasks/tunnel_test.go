@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
@@ -46,10 +49,7 @@ func TestStartTunnelTask_ConflictWithConfigPort(t *testing.T) {
 	createConfig(t, tmp, entry)
 
 	manager := tunnelmanager.NewTunnelManager()
-	cf := configmanager.NewManager(tmp)
-	service := tunnelmanager.NewTunnelService(manager, cf, tmp)
-
-	manager.GetConnections()[5432] = &tunnelmanager.ConnectionInfo{}
+	service := tunnelmanager.NewTunnelService(conflictManager{TunnelManager: manager}, configmanager.NewManager(tmp), tmp)
 
 	req := &rpc.StartTunnelRequest{ConfigName: "test", LocalPort: -1}
 	resp, err := StartTunnelTask(context.Background(), req, service)
@@ -59,4 +59,12 @@ func TestStartTunnelTask_ConflictWithConfigPort(t *testing.T) {
 	if !strings.Contains(resp.Result, "already open on port 5432") {
 		t.Fatalf("expected conflict message, got %q", resp.Result)
 	}
+}
+
+type conflictManager struct {
+	tunnelmanager.TunnelManager
+}
+
+func (conflictManager) GetConnections() tunnelmanager.SSHConnections {
+	return tunnelmanager.SSHConnections{5432: {Config: configmanager.Entry{Name: "test"}}}
 }

@@ -6,6 +6,13 @@ on:
     tags:
       - "v*"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: aur-publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -13,7 +20,24 @@ jobs:
       image: archlinux:latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify release tag belongs to master
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Invalid release tag: $GITHUB_REF_NAME" >&2
+              exit 1
+            fi
+            git fetch --quiet origin master
+            git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+          elif [[ "$GITHUB_REF" != "refs/heads/master" ]]; then
+            echo "Manual AUR publishing is allowed only from master." >&2
+            exit 1
+          fi
 
       - name: Install base tools
         run: |
@@ -29,7 +53,7 @@ jobs:
           fi
           mkdir -p /root/.ssh
           chmod 700 /root/.ssh
-          echo "$AUR_SSH_PRIVATE_KEY" > /root/.ssh/id_ed25519
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > /root/.ssh/id_ed25519
           chmod 600 /root/.ssh/id_ed25519
           install -m 600 "$GITHUB_WORKSPACE/.github/known_hosts/aur" /root/.ssh/known_hosts
 

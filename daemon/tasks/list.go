@@ -1,9 +1,14 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
 	"context"
 	"fmt"
+	"net"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
@@ -100,7 +105,8 @@ func writeConfigToOutput(out *strings.Builder, entry configmanager.Entry) {
 	}
 	out.WriteString(fmt.Sprintf(":%s\n", localPortDisplay))
 	out.WriteString(fmt.Sprintf("- Connection:                  %s\n", nameAndDesc))
-	out.WriteString(fmt.Sprintf("- Remote Address:              %s:%d\n", entry.RemoteHost, entry.RemotePort))
+	remoteAddress := net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))
+	out.WriteString(fmt.Sprintf("- Remote Address:              %s\n", remoteAddress))
 	out.WriteString(fmt.Sprintf("- Local Address:               %s\n", localAddress))
 	out.WriteString(fmt.Sprintf("- SSH server:                  %s\n", entry.Server))
 	out.WriteString(fmt.Sprintf("- User:                        %s\n", entry.User))
@@ -112,9 +118,10 @@ func writeConfigToOutputLegacy(out *strings.Builder, entry configmanager.Entry) 
   - SSH server:  		%s
   - User:        		%s
   - Private key: 		%s
-  - Remote:      		%s:%d
+  - Remote:      		%s
   - Default Local Port:		%s`
 	nameAndDesc := utils.Bold(entry.Name)
+	remoteAddress := net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))
 	if strings.TrimSpace(entry.Description) != "" {
 		nameAndDesc += " " + "(" + entry.Description + ")"
 	}
@@ -125,8 +132,7 @@ func writeConfigToOutputLegacy(out *strings.Builder, entry configmanager.Entry) 
 			entry.Server,
 			entry.User,
 			entry.KeyFile,
-			entry.RemoteHost,
-			entry.RemotePort,
+			remoteAddress,
 			utils.IntToString(entry.LocalPort),
 		)))
 }

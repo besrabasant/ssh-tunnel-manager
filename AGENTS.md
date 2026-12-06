@@ -18,9 +18,9 @@ These rules are adapted from `/run/media/rogue-one/DEVS/projects/agent-relay-go/
 - Document packages, types, functions, methods, and meaningful constants or fields that you create or materially edit. Use idiomatic Go doc comments to explain contracts, intent, invariants, security or protocol assumptions, and non-obvious edge cases. Avoid comments that only restate code. Include accurate examples when they clarify public APIs, commands, protocols, or configuration.
 - Keep tests focused on observable behavior and use the repository's existing test patterns. Verify changes with relevant tests when requested; do not test framework behavior itself.
 
-## Go patch releases
+## Go patch and minor releases
 
-- Use `.agents/skills/go-patch-release/SKILL.md` for patch release preparation and deployment. Its preflight script is `scripts/release-preflight.sh`.
+- Use `.agents/skills/go-patch-release/SKILL.md` for patch or minor release preparation and deployment. Its preflight script is `scripts/release-preflight.sh`.
 - Release Go builds from `master`; do not follow the open Rust migration PR unless the user changes the Go direction.
 - Prepare changelog, version references, Go module minimum, README, Arch metadata, and Debian changelog together. Validate `.SRCINFO` from `packaging/arch/PKGBUILD` with the repository's AUR workflow or `scripts/check-aur-srcinfo.sh` in an Arch build environment.
 - Run the reusable release preflight before committing or tagging. It includes tests, vet, vulnerability scanning, and Linux/macOS builds.

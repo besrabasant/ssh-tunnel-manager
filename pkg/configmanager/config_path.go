@@ -5,9 +5,10 @@ package configmanager
 
 import (
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
 // configurationPath returns a profile path only when the name is one local path component.
@@ -20,8 +21,5 @@ func configurationPath(dir, name string) (string, error) {
 
 // writeConfigFile writes profile metadata with owner-only permissions.
 func writeConfigFile(path string, data []byte) error {
-	if err := os.WriteFile(path, data, 0600); err != nil {
-		return err
-	}
-	return os.Chmod(path, 0600)
+	return utils.WriteFileAtomic(path, data, 0600)
 }

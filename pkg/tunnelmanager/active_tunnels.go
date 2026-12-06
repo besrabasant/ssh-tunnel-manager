@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"os"
 	"time"
+
+	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
 // ActiveTunnel represents a tunnel that should be restored on restart.
@@ -22,10 +24,15 @@ type ActiveTunnel struct {
 
 // SaveActiveTunnels persists current active tunnels to the given file.
 func (m *tunnelManager) SaveActiveTunnels(path string) error {
+	m.persistMu.Lock()
+	defer m.persistMu.Unlock()
+	return writeActiveTunnels(path, m.activeTunnelSnapshots())
+}
+
+func (m *tunnelManager) activeTunnelSnapshots() []ActiveTunnel {
 	tunnels := make([]ActiveTunnel, 0)
 	savedAt := time.Now().UTC().Format(time.RFC3339)
-	m.Mutex.Lock()
-	for port, ci := range m.Connections {
+	for port, ci := range m.GetConnections() {
 		tunnels = append(tunnels, ActiveTunnel{
 			ConfigName: ci.Config.Name,
 			LocalPort:  port,
@@ -36,11 +43,15 @@ func (m *tunnelManager) SaveActiveTunnels(path string) error {
 			SavedAt:    savedAt,
 		})
 	}
-	m.Mutex.Unlock()
+	return tunnels
+}
 
+func writeActiveTunnels(path string, tunnels []ActiveTunnel) error {
 	if len(tunnels) == 0 {
 		// remove file if no active tunnels
-		os.Remove(path)
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
 		return nil
 	}
 
@@ -48,10 +59,7 @@ func (m *tunnelManager) SaveActiveTunnels(path string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(path, data, 0600); err != nil {
-		return err
-	}
-	return os.Chmod(path, 0600)
+	return utils.WriteFileAtomic(path, data, 0600)
 }
 
 // LoadActiveTunnels reads persisted tunnels from the given file.

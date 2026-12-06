@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
@@ -13,6 +16,9 @@ import (
 )
 
 func UpdateConfiguration(ctx context.Context, req *rpc.AddOrUpdateConfigurationRequest, service tunnelmanager.TunnelService) (*rpc.AddOrUpdateConfigurationResponse, error) {
+	if req == nil || req.Data == nil || req.Name == "" || req.Name != req.Data.Name {
+		return mutationResponse("Invalid configuration request", rpc.ResponseStatus_Error, "configuration name must match data.name"), nil
+	}
 	var output strings.Builder
 
 	output.WriteString("\n")

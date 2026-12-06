@@ -19,6 +19,18 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 - 
 
+## [1.2.0] - 2026-12-06
+
+### Added
+- Configure the authenticated loopback daemon host and port with `settings.toml`.
+- Generate and require a private token for all local gRPC requests.
+- Add continuous Go formatting, test, vet, and vulnerability checks.
+
+### Fixed
+- Make tunnel startup cancellable and synchronize tunnel lifecycle state.
+- Validate profile requests and port ranges, persist files atomically, and support IPv6 SSH addresses.
+- Limit release workflow permissions and pin GitHub Actions to immutable commits.
+
 ## [1.1.6] - 2026-12-06
 
 ### Security
