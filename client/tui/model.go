@@ -9,6 +9,7 @@ import (
 	"charm.land/bubbles/v2/list"
 	"charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
@@ -38,7 +39,7 @@ type configListItem struct {
 
 // Title supplies the configuration name shown in the list.
 func (i configListItem) Title() string {
-	if i.activePort > 0 {
+	if i.activePort > domain.AutomaticLocalPort {
 		return "● " + i.entry.Name
 	}
 	return "○ " + i.entry.Name
@@ -219,10 +220,10 @@ func (m *dashboardModel) toggleSelectedTunnel() (tea.Model, tea.Cmd) {
 	m.busy = true
 	m.status = "Starting tunnel…"
 	m.statusErr = false
-	if m.active[entry.Name] > 0 {
+	if m.active[entry.Name] > domain.AutomaticLocalPort {
 		m.status = "Stopping tunnel…"
 	}
-	return m, tunnelCmd(entry.Name, entry.LocalPort, m.active[entry.Name] > 0)
+	return m, tunnelCmd(entry.Name, entry.LocalPort, m.active[entry.Name] > domain.AutomaticLocalPort)
 }
 
 // newDashboardModel creates the dashboard with the initial loading state.

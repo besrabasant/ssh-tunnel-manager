@@ -1,3 +1,10 @@
+sshtm (1.4.3-1) unstable; urgency=medium
+
+  * Return a sentinel error when SSH shutdown races a reconnect retry instead of dereferencing a cleared client.
+  * Name terminal palette, layout, picker, local-host, and port-default values.
+
+ -- Basant Besra <basant.besra@gmail.com>  Sun, 06 Dec 2026 19:11:20 +0530
+
 sshtm (1.4.2-1) unstable; urgency=medium
 
   * Centralize operational security, networking, port, and timeout values.

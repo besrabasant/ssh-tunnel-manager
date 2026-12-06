@@ -50,7 +50,7 @@ func (m *tunnelManager) forwardConnection(ctx context.Context, connection *Conne
 func (m *tunnelManager) dialRemote(ctx context.Context, connection *ConnectionInfo) (net.Conn, error) {
 	client := connection.getClient()
 	if client == nil {
-		return nil, errors.New("SSH client is closed")
+		return nil, ErrSSHClientUnavailable
 	}
 	remote, err := client.Dial(config.TCPNetwork, connection.RemoteAddr)
 	if err == nil {
@@ -59,7 +59,15 @@ func (m *tunnelManager) dialRemote(ctx context.Context, connection *ConnectionIn
 	if err := m.recreateSSHClient(ctx, connection); err != nil {
 		return nil, fmt.Errorf("reconnect SSH client: %w", err)
 	}
-	return connection.getClient().Dial(config.TCPNetwork, connection.RemoteAddr)
+	return dialSSHClient(connection)
+}
+
+func dialSSHClient(connection *ConnectionInfo) (net.Conn, error) {
+	client := connection.getClient()
+	if client == nil {
+		return nil, ErrSSHClientUnavailable
+	}
+	return client.Dial(config.TCPNetwork, connection.RemoteAddr)
 }
 func connectionSnapshots(connections SSHConnections) SSHConnections {
 	snapshots := make(SSHConnections, len(connections))

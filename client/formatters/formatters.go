@@ -15,11 +15,24 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 	"golang.org/x/term"
 )
 
 var ansiEscape = regexp.MustCompile("\\x1b\\[[0-9;]*m")
+
+// formatter palette values keep CLI output colors consistent.
+const (
+	formatterTitleColor   = "205"
+	formatterRuleColor    = "240"
+	formatterHeadingColor = "81"
+	formatterLabelColor   = "245"
+	formatterValueColor   = "252"
+	formatterSuccessColor = "42"
+	formatterErrorColor   = "203"
+)
 
 // Formatter renders a typed value for a human-readable CLI command.
 type Formatter[T any] interface {
@@ -46,14 +59,14 @@ type outputStyle struct {
 func newStyles(w io.Writer) styles {
 	color := writerSupportsColor(w)
 	return styles{
-		title:   styled(color, lipgloss.Color("205"), true),
-		rule:    styled(color, lipgloss.Color("240"), false),
-		heading: styled(color, lipgloss.Color("81"), true),
-		label:   styled(color, lipgloss.Color("245"), false),
-		value:   styled(color, lipgloss.Color("252"), false),
-		success: styled(color, lipgloss.Color("42"), false),
-		error:   styled(color, lipgloss.Color("203"), false),
-		muted:   styled(color, lipgloss.Color("245"), false),
+		title:   styled(color, lipgloss.Color(formatterTitleColor), true),
+		rule:    styled(color, lipgloss.Color(formatterRuleColor), false),
+		heading: styled(color, lipgloss.Color(formatterHeadingColor), true),
+		label:   styled(color, lipgloss.Color(formatterLabelColor), false),
+		value:   styled(color, lipgloss.Color(formatterValueColor), false),
+		success: styled(color, lipgloss.Color(formatterSuccessColor), false),
+		error:   styled(color, lipgloss.Color(formatterErrorColor), false),
+		muted:   styled(color, lipgloss.Color(formatterLabelColor), false),
 	}
 }
 
@@ -127,17 +140,17 @@ func descriptionSuffix(description string, muted outputStyle) string {
 }
 
 func formatPort(port int32) string {
-	if port == 0 {
+	if port == int32(domain.AutomaticLocalPort) {
 		return "auto"
 	}
 	return fmt.Sprintf("%d", port)
 }
 
 func localAddress(port int32) string {
-	if port == 0 {
+	if port == int32(domain.AutomaticLocalPort) {
 		return "auto"
 	}
-	return fmt.Sprintf("127.0.0.1:%d", port)
+	return fmt.Sprintf("%s:%d", config.DefaultLocalHost, port)
 }
 
 // ActiveTunnelsFormatter renders currently active tunnels.
@@ -176,7 +189,7 @@ func (f ActiveTunnelsFormatter) Format(response *rpc.ListActiveTunnelsResponse) 
 }
 
 func localAddressForPort(port int32) string {
-	return fmt.Sprintf("127.0.0.1:%d", port)
+	return fmt.Sprintf("%s:%d", config.DefaultLocalHost, port)
 }
 
 func writeConnectionProperty(builder *strings.Builder, s styles, label, value string) {

@@ -66,8 +66,8 @@ func connectionFields(v *configFormValues, editing bool) []huh.Field {
 // forwardingFields creates the remote target and local port inputs.
 func forwardingFields(v *configFormValues) []huh.Field {
 	return []huh.Field{requiredInput("remote-host", "Remote host", &v.remoteHost, true),
-		portInput("remote-port", "Remote port", &v.remotePort, 1),
-		portInput("local-port", "Local port (0 = automatic)", &v.localPort, 0)}
+		portInput("remote-port", "Remote port", &v.remotePort, domain.MinimumRemotePort),
+		portInput("local-port", "Local port (0 = automatic)", &v.localPort, domain.AutomaticLocalPort)}
 }
 
 // requiredInput creates a text field with optional non-empty validation.
