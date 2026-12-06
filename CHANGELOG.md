@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.3.2] - 2026-12-06
+
+### Fixed
+- Prevent concurrent profile additions from overwriting an existing configuration.
+
 ## [1.3.1] - 2026-12-06
 
 ### Fixed
