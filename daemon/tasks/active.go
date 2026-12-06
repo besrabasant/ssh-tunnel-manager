@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
-func ListActiveTunnelsTask(ctx context.Context, req *rpc.ListActiveTunnelsRequest, service tunnelmanager.TunnelService) (*rpc.ListActiveTunnelsResponse, error) {
+func ListActiveTunnelsTask(ctx context.Context, _ *rpc.ListActiveTunnelsRequest, service application.TunnelApplication) (*rpc.ListActiveTunnelsResponse, error) {
 	tunnels, err := service.ListActiveTunnels(ctx)
 	if err != nil {
 		return nil, err

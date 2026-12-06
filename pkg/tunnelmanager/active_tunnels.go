@@ -8,19 +8,13 @@ import (
 	"os"
 	"time"
 
+	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
-// ActiveTunnel represents a tunnel that should be restored on restart.
-type ActiveTunnel struct {
-	ConfigName string `json:"config_name"`
-	LocalPort  int    `json:"local_port"`
-	LocalAddr  string `json:"local_addr,omitempty"`
-	RemoteAddr string `json:"remote_addr,omitempty"`
-	Server     string `json:"server,omitempty"`
-	User       string `json:"user,omitempty"`
-	SavedAt    string `json:"saved_at,omitempty"`
-}
+// ActiveTunnel preserves the tunnelmanager-facing name for domain tunnel state.
+type ActiveTunnel = domain.ActiveTunnel
 
 // SaveActiveTunnels persists current active tunnels to the given file.
 func (m *tunnelManager) SaveActiveTunnels(path string) error {
@@ -59,7 +53,7 @@ func writeActiveTunnels(path string, tunnels []ActiveTunnel) error {
 	if err != nil {
 		return err
 	}
-	return utils.WriteFileAtomic(path, data, 0600)
+	return utils.WriteFileAtomic(path, data, config.PrivateFileMode)
 }
 
 // LoadActiveTunnels reads persisted tunnels from the given file.

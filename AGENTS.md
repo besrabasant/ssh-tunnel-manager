@@ -11,6 +11,15 @@ These rules are adapted from `/run/media/rogue-one/DEVS/projects/agent-relay-go/
 - Give constructors descriptive, type-specific names such as `NewTunnelManager` or `NewDaemonClient`; do not add generic `New` constructors. Update internal call sites when renaming and preserve compatibility intentionally for external APIs.
 - Accept and propagate `context.Context` through operations. Preserve cancellation and deadlines. Use private typed keys only for request-scoped values and expose typed accessors; never use string keys or discard cancellation. Do not reimplement the standard context interface.
 - Represent finite states and categories with named enum types instead of bare strings or integers. Use `iota` for numeric enums and bit flags. For persisted or wire values, use typed string constants with explicit stable values and validate unknown values at boundaries.
+- Do not add magic values. Name reusable limits, defaults, timeouts, and protocol values as constants or variables; define sentinel errors for errors callers need to classify.
+
+## Architecture
+
+- Keep domain types and rules independent of RPC, terminal UI, filesystem, and SSH implementations.
+- Put use cases in the application layer and express external capabilities as narrow ports owned by that layer.
+- Keep gRPC, terminal UI, filesystem, and SSH code in adapters that translate to and from application types.
+- Wire adapters and application services only in composition roots such as `daemon/main.go` and `client/main.go`.
+- Keep inbound adapters focused on request validation, translation, use-case calls, and response mapping; do not perform filesystem access or business decisions there.
 
 ## Documentation and tests
 

@@ -7,6 +7,7 @@ import (
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
@@ -28,7 +29,8 @@ func TestListConfigurationTaskPopulatesLegacyAndStructuredOutput(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	response, err := ListConfigurationTask(context.Background(), &rpc.ListConfigurationsRequest{})
+	app := newTestApplication(t, dir, tunnelmanager.NewTunnelManager())
+	response, err := ListConfigurationTask(context.Background(), &rpc.ListConfigurationsRequest{}, app)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +46,8 @@ func TestListConfigurationTaskEmptyResultKeepsLegacyMessage(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv(config.ConfigDirFlagName, dir)
 
-	response, err := ListConfigurationTask(context.Background(), &rpc.ListConfigurationsRequest{})
+	app := newTestApplication(t, dir, tunnelmanager.NewTunnelManager())
+	response, err := ListConfigurationTask(context.Background(), &rpc.ListConfigurationsRequest{}, app)
 	if err != nil {
 		t.Fatal(err)
 	}

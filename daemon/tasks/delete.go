@@ -1,56 +1,41 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package tasks
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"strings"
 
-	"github.com/besrabasant/ssh-tunnel-manager/config"
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
-	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
-func DeleteTunnelConfigTask(ctx context.Context, req *rpc.DeleteConfigurationRequest, service tunnelmanager.TunnelService) (*rpc.DeleteConfigurationResponse, error) {
-	var output strings.Builder
+// ErrMissingConfigurationName reports an RPC mutation without a profile name.
+var ErrMissingConfigurationName = errors.New("missing configuration name")
 
-	output.WriteString("\n")
-
-	// Check for open connections
-	for port, ci := range service.GetManager().GetConnections() {
-		if ci.Config.Name == req.Name {
-			return nil, fmt.Errorf("cannot delete configuration %q as a connection is open on port %d", req.Name, port)
-		}
+func DeleteTunnelConfigTask(ctx context.Context, req *rpc.DeleteConfigurationRequest, app application.TunnelApplication) (*rpc.DeleteConfigurationResponse, error) {
+	if req == nil || req.GetName() == "" {
+		return nil, ErrMissingConfigurationName
 	}
-
-	cfgs, err := getConfigs()
+	err := app.DeleteProfile(ctx, req.GetName())
+	if errors.Is(err, application.ErrProfileActive) {
+		return nil, fmt.Errorf("cannot delete configuration %q: %w", req.GetName(), err)
+	}
 	if err != nil {
-		return &rpc.DeleteConfigurationResponse{Result: "\nError while reading configurations found\n", Status: rpc.ResponseStatus_Error, Message: "Error while reading configurations"}, nil
+		return &rpc.DeleteConfigurationResponse{Result: "\nCannot delete configuration: " + err.Error(), Status: rpc.ResponseStatus_Error, Message: err.Error()}, nil
 	}
+	message := fmt.Sprintf("Successfully deleted configuration %s", req.GetName())
+	return &rpc.DeleteConfigurationResponse{Result: "\n" + message, Status: rpc.ResponseStatus_Success, Message: message}, nil
+}
 
-	if len(cfgs) == 0 {
-		return &rpc.DeleteConfigurationResponse{Result: "\nNo configurations found\n", Status: rpc.ResponseStatus_Error, Message: "No configurations found"}, nil
+func DeleteConfigurationJSON(ctx context.Context, req *rpc.DeleteConfigurationRequest, app application.TunnelApplication) (*rpc.MutationResponse, error) {
+	if req == nil || req.Name == "" {
+		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: "missing config name"}, nil
 	}
-
-	configdir, err := utils.ResolveDir(config.DefaultConfigDir)
-	if err != nil {
-		return nil, err
+	if err := app.DeleteProfile(ctx, req.Name); err != nil {
+		return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: fmt.Sprintf("Cannot delete configuration %s: %v", req.Name, err)}, nil
 	}
-
-	err = configmanager.NewManager(configdir).RemoveConfiguration(req.GetName())
-	if err != nil {
-		message := fmt.Sprintf("Cannot delete configuration %s: %v", req.Name, err)
-		output.WriteString(message)
-		return &rpc.DeleteConfigurationResponse{Result: output.String(), Status: rpc.ResponseStatus_Error, Message: message}, nil
-	}
-
-	if err := service.PersistTunnels(); err != nil {
-		output.WriteString(fmt.Sprintf("\nFailed to persist active tunnels: %v\n", err))
-	}
-
-	message := fmt.Sprintf("Successfully deleted configuration %s", req.Name)
-	output.WriteString(message)
-
-	return &rpc.DeleteConfigurationResponse{Result: output.String(), Status: rpc.ResponseStatus_Success, Message: message}, nil
+	return &rpc.MutationResponse{Status: rpc.ResponseStatus_Success, Message: fmt.Sprintf("Successfully deleted configuration %s", req.Name)}, nil
 }

@@ -6,25 +6,27 @@ package tunnelmanager
 import (
 	"context"
 
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
-// TunnelManager defines the low-level operations for managing individual SSH tunnels.
+// TunnelManager defines low-level SSH forwarding operations for the runtime adapter.
 type TunnelManager interface {
 	CreateResultChannels() (chan string, chan error)
-	StartTunneling(ctx context.Context, entry configmanager.Entry, localPort int, resultChan chan<- string, errChan chan<- error)
-	SaveActiveTunnels(path string) error
+	StartTunneling(context.Context, configmanager.Entry, int, chan<- string, chan<- error)
+	SaveActiveTunnels(string) error
 	GetConnections() SSHConnections
-	StopConnection(port int, name string) bool
+	StopConnection(int, string) bool
 	Shutdown()
 }
 
-// TunnelService defines the high-level operations for managing tunnels and their persistence.
+// TunnelService preserves the high-level API used by existing Go callers.
 type TunnelService interface {
-	StartTunnel(ctx context.Context, configName string, localPort int32) (string, error)
-	StopTunnel(ctx context.Context, configName string, localPort int32) (string, error)
-	ListActiveTunnels(ctx context.Context) ([]ActiveTunnel, error)
-	RestoreTunnels(ctx context.Context) error
+	StartTunnel(context.Context, string, int32) (string, error)
+	StopTunnel(context.Context, string, int32) (string, error)
+	ListActiveTunnels(context.Context) ([]domain.ActiveTunnel, error)
+	RestoreTunnels(context.Context) error
 	PersistTunnels() error
 	GetManager() TunnelManager
+	Shutdown()
 }

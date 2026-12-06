@@ -18,8 +18,7 @@ func TestKillTunnelTask_NoDeadlock(t *testing.T) {
 	defer os.Unsetenv(config.ConfigDirFlagName)
 
 	manager := tunnelmanager.NewTunnelManager()
-	cf := configmanager.NewManager(tmp)
-	service := tunnelmanager.NewTunnelService(manager, cf, tmp)
+	service := newTestApplication(t, tmp, manager)
 
 	manager.GetConnections()[1234] = &tunnelmanager.ConnectionInfo{
 		Config: configmanager.Entry{Name: "test"},

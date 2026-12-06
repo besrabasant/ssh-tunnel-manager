@@ -19,6 +19,15 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.0] - 2026-12-06
+
+### Changed
+- Refactor daemon operations into domain, application use cases, and filesystem, SSH, and RPC adapters.
+- Serialize profile CRUD and tunnel lifecycle operations through application-owned per-profile locks.
+
+### Fixed
+- Preserve profile storage errors for reliable duplicate and missing profile classification.
+
 ## [1.3.3] - 2026-12-06
 
 ### Security
