@@ -1,3 +1,9 @@
+sshtm (1.3.3-1) unstable; urgency=medium
+
+  * Restore owner-only permissions when reading legacy profile files.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 17:25:00 +0530
+
 sshtm (1.3.2-1) unstable; urgency=medium
 
   * Make profile creation atomic so duplicate concurrent additions cannot replace saved data.

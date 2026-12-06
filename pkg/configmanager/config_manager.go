@@ -120,7 +120,8 @@ func (m *manager) GetConfigurations() ([]Entry, error) {
 			continue
 		}
 
-		byteValue, err := os.ReadFile(filepath.Join(m.dir, file.Name()))
+		path := filepath.Join(m.dir, file.Name())
+		byteValue, err := readPrivateConfigFile(path)
 		if err != nil {
 			return entries, fmt.Errorf("couldn't read file %s: %v", file.Name(), err)
 		}
@@ -150,7 +151,7 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 	if err != nil {
 		return Entry{}, err
 	}
-	byteValue, err := os.ReadFile(filename)
+	byteValue, err := readPrivateConfigFile(filename)
 	if err != nil {
 		return Entry{}, fmt.Errorf("couldn't read file %q: %v", filename, err)
 	}
@@ -160,6 +161,14 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 		return Entry{}, fmt.Errorf("couldn't parse JSON file %q: %v", filename, err)
 	}
 	return entry, nil
+}
+
+// readPrivateConfigFile restores owner-only permissions before reading a profile.
+func readPrivateConfigFile(path string) ([]byte, error) {
+	if err := os.Chmod(path, 0600); err != nil {
+		return nil, fmt.Errorf("restrict configuration permissions: %w", err)
+	}
+	return os.ReadFile(path)
 }
 
 // UpdateConfiguration validates a profile name and replaces its stored metadata.

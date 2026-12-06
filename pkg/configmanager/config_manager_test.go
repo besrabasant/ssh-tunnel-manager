@@ -81,3 +81,48 @@ func TestAddConfigurationDoesNotOverwriteExistingProfile(t *testing.T) {
 		t.Fatalf("saved server = %q, want %q", saved.Server, first.Server)
 	}
 }
+
+// TestGetConfigurationRestrictsLegacyProfilePermissions secures direct profile reads.
+func TestGetConfigurationRestrictsLegacyProfilePermissions(t *testing.T) {
+	manager, path := makeLegacyProfile(t)
+	if _, err := manager.GetConfiguration("dev"); err != nil {
+		t.Fatal(err)
+	}
+	assertPrivateProfile(t, path)
+}
+
+// TestGetConfigurationsRestrictsLegacyProfilePermissions secures profile listings.
+func TestGetConfigurationsRestrictsLegacyProfilePermissions(t *testing.T) {
+	manager, path := makeLegacyProfile(t)
+	if _, err := manager.GetConfigurations(); err != nil {
+		t.Fatal(err)
+	}
+	assertPrivateProfile(t, path)
+}
+
+// makeLegacyProfile creates a valid profile with historical permissive mode.
+func makeLegacyProfile(t *testing.T) (ConfigManager, string) {
+	t.Helper()
+	directory := t.TempDir()
+	manager := NewManager(directory)
+	if err := manager.AddConfiguration(validTestEntry("legacy.example")); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(directory, "dev.json")
+	if err := os.Chmod(path, 0644); err != nil {
+		t.Fatal(err)
+	}
+	return manager, path
+}
+
+// assertPrivateProfile checks that a profile is restricted to its owner.
+func assertPrivateProfile(t *testing.T, path string) {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if info.Mode().Perm() != 0600 {
+		t.Fatalf("profile permissions = %o, want 600", info.Mode().Perm())
+	}
+}
