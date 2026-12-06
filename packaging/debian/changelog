@@ -1,3 +1,11 @@
+sshtm (1.4.0-1) unstable; urgency=medium
+
+  * Refactor tunnel operations through domain, application, and adapter layers.
+  * Serialize profile CRUD and tunnel lifecycle operations per profile.
+  * Preserve storage errors for reliable profile error classification.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 18:00:00 +0530
+
 sshtm (1.3.3-1) unstable; urgency=medium
 
   * Restore owner-only permissions when reading legacy profile files.

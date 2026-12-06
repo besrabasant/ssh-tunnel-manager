@@ -12,20 +12,12 @@ import (
 	"strings"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
-// Entry is an SSH configuration entry
-type Entry struct {
-	Name        string
-	Description string
-	Server      string
-	User        string
-	KeyFile     string
-	RemoteHost  string
-	RemotePort  int
-	LocalPort   int
-}
+// Entry is retained as the configmanager-facing name for domain profiles.
+type Entry = domain.Profile
 
 type Entries []Entry
 
@@ -40,16 +32,6 @@ func (e Entries) Filter(predicate func(*Entry) bool) Entries {
 	}
 
 	return newEntries
-}
-
-func (e *Entry) Validate() error {
-	if strings.TrimSpace(e.Name) == "" || strings.TrimSpace(e.Server) == "" || strings.TrimSpace(e.User) == "" || strings.TrimSpace(e.KeyFile) == "" || strings.TrimSpace(e.RemoteHost) == "" {
-		return fmt.Errorf("name, server, user, key file, and remote host are required")
-	}
-	if e.RemotePort < 1 || e.RemotePort > 65535 || e.LocalPort < 0 || e.LocalPort > 65535 {
-		return fmt.Errorf("remote port must be 1-65535 and local port must be 0-65535")
-	}
-	return nil
 }
 
 // ConfigManager manages SSH entries
@@ -81,10 +63,10 @@ func NewManager(dir string) ConfigManager {
 
 // ensurePersistenceDirExists creates the profile directory with private permissions.
 func (m *manager) ensurePersistenceDirExists() error {
-	if err := os.MkdirAll(m.dir, 0700); err != nil {
+	if err := os.MkdirAll(m.dir, config.PrivateDirectoryMode); err != nil {
 		return fmt.Errorf("couldn't create directory %s: %w", m.dir, err)
 	}
-	return os.Chmod(m.dir, 0700)
+	return os.Chmod(m.dir, config.PrivateDirectoryMode)
 }
 
 // AddConfiguration validates a profile name and stores its metadata privately.
@@ -100,9 +82,9 @@ func (m *manager) AddConfiguration(entry Entry) error {
 	if err != nil {
 		return err
 	}
-	err = utils.WriteFileAtomicNoReplace(filename, file, 0600)
+	err = utils.WriteFileAtomicNoReplace(filename, file, config.PrivateFileMode)
 	if err != nil {
-		return fmt.Errorf("couldn't write file %s: %v", filename, err)
+		return fmt.Errorf("couldn't write file %s: %w", filename, err)
 	}
 	return nil
 }
@@ -112,7 +94,7 @@ func (m *manager) GetConfigurations() ([]Entry, error) {
 	entries := make([]Entry, 0)
 	files, err := os.ReadDir(m.dir)
 	if err != nil {
-		return entries, fmt.Errorf("couldn't read directory %s: %v", m.dir, err)
+		return entries, fmt.Errorf("couldn't read directory %s: %w", m.dir, err)
 	}
 
 	for _, file := range files {
@@ -123,7 +105,7 @@ func (m *manager) GetConfigurations() ([]Entry, error) {
 		path := filepath.Join(m.dir, file.Name())
 		byteValue, err := readPrivateConfigFile(path)
 		if err != nil {
-			return entries, fmt.Errorf("couldn't read file %s: %v", file.Name(), err)
+			return entries, fmt.Errorf("couldn't read file %s: %w", file.Name(), err)
 		}
 
 		var entry Entry
@@ -153,7 +135,7 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 	}
 	byteValue, err := readPrivateConfigFile(filename)
 	if err != nil {
-		return Entry{}, fmt.Errorf("couldn't read file %q: %v", filename, err)
+		return Entry{}, fmt.Errorf("couldn't read file %q: %w", filename, err)
 	}
 
 	var entry Entry
@@ -165,7 +147,7 @@ func (m *manager) GetConfiguration(entryName string) (Entry, error) {
 
 // readPrivateConfigFile restores owner-only permissions before reading a profile.
 func readPrivateConfigFile(path string) ([]byte, error) {
-	if err := os.Chmod(path, 0600); err != nil {
+	if err := os.Chmod(path, config.PrivateFileMode); err != nil {
 		return nil, fmt.Errorf("restrict configuration permissions: %w", err)
 	}
 	return os.ReadFile(path)
@@ -186,7 +168,7 @@ func (m *manager) UpdateConfiguration(entry Entry) error {
 	}
 	err = writeConfigFile(filename, file)
 	if err != nil {
-		return fmt.Errorf("couldn't write file %s: %v", filename, err)
+		return fmt.Errorf("couldn't write file %s: %w", filename, err)
 	}
 	return nil
 }

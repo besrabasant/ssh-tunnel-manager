@@ -12,6 +12,8 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
+const wantActiveProfileMessage = "\nCannot start tunnel: configuration \"auto\" is already active on port 43000\n"
+
 func TestCollectStartResultReadsFailureAfterClosedResultChannel(t *testing.T) {
 	wantErr := errors.New("startup failed")
 	results := make(chan string, 1)
@@ -42,7 +44,7 @@ func TestStartTunnelRejectsActiveConfigurationWithAutomaticPort(t *testing.T) {
 	if err != nil {
 		t.Fatalf("StartTunnel() error = %v", err)
 	}
-	if message != configurationConflictMessage(entry.Name, 43000) {
+	if message != wantActiveProfileMessage {
 		t.Fatalf("StartTunnel() = %q, want duplicate configuration message", message)
 	}
 }

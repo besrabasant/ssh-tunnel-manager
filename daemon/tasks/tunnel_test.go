@@ -49,7 +49,7 @@ func TestStartTunnelTask_ConflictWithConfigPort(t *testing.T) {
 	createConfig(t, tmp, entry)
 
 	manager := tunnelmanager.NewTunnelManager()
-	service := tunnelmanager.NewTunnelService(conflictManager{TunnelManager: manager}, configmanager.NewManager(tmp), tmp)
+	service := newTestApplication(t, tmp, conflictManager{TunnelManager: manager})
 
 	req := &rpc.StartTunnelRequest{ConfigName: "test", LocalPort: -1}
 	resp, err := StartTunnelTask(context.Background(), req, service)

@@ -16,6 +16,7 @@ import (
 	"syscall"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
@@ -40,8 +41,9 @@ func runDaemon() error {
 		return err
 	}
 	grpcServer, service := newDaemonServer(token)
+	defer service.Shutdown()
 	address := net.JoinHostPort(settings.Daemon.Host, strconv.Itoa(settings.Daemon.Port))
-	listener, err := net.Listen("tcp", address)
+	listener, err := net.Listen(config.DaemonNetwork, address)
 	if err != nil {
 		return fmt.Errorf("listen on daemon address %q: %w", address, err)
 	}
@@ -49,7 +51,7 @@ func runDaemon() error {
 	stopOnSignal(grpcServer, service)
 	log.Printf("server listening at %s", address)
 	if err := grpcServer.Serve(listener); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
-		if persistErr := service.PersistTunnels(); persistErr != nil {
+		if persistErr := service.PersistTunnels(context.Background()); persistErr != nil {
 			log.Printf("failed to persist tunnels during error: %v", persistErr)
 		}
 		return fmt.Errorf("failed to serve daemon: %w", err)
@@ -58,10 +60,16 @@ func runDaemon() error {
 }
 
 // newDaemonServer constructs and registers the daemon's services.
-func newDaemonServer(token string) (*grpc.Server, tunnelmanager.TunnelService) {
+func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication) {
+	configDir := configuredConfigDir()
 	manager := tunnelmanager.NewTunnelManager()
-	configs := configmanager.NewManager(config.DefaultConfigDir)
-	service := tunnelmanager.NewTunnelService(manager, configs, config.DefaultConfigDir)
+	profiles := configmanager.NewProfileRepository(configmanager.NewManager(configDir))
+	state, err := tunnelmanager.NewActiveTunnelFileStore(configDir)
+	if err != nil {
+		panic(err)
+	}
+	service := application.NewTunnelApplication(profiles, tunnelmanager.NewTunnelRuntime(manager), state,
+		func(err error) { log.Printf("failed to restore tunnel: %v", err) })
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(daemonAuthInterceptor(token)))
 	rpc.RegisterDaemonServiceServer(grpcServer, &server{service: service})
 	if err := service.RestoreTunnels(context.Background()); err != nil {
@@ -70,13 +78,20 @@ func newDaemonServer(token string) (*grpc.Server, tunnelmanager.TunnelService) {
 	return grpcServer, service
 }
 
+func configuredConfigDir() string {
+	if value := os.Getenv(config.ConfigDirFlagName); value != "" {
+		return value
+	}
+	return config.DefaultConfigDir
+}
+
 // stopOnSignal persists active tunnels and gracefully stops the gRPC server.
-func stopOnSignal(grpcServer *grpc.Server, service tunnelmanager.TunnelService) {
+func stopOnSignal(grpcServer *grpc.Server, service application.TunnelApplication) {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-signals
-		if err := service.PersistTunnels(); err != nil {
+		if err := service.PersistTunnels(context.Background()); err != nil {
 			log.Printf("failed to persist tunnels during shutdown: %v", err)
 		}
 		grpcServer.GracefulStop()

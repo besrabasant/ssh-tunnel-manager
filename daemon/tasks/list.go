@@ -7,42 +7,19 @@ import (
 	"context"
 	"fmt"
 	"net"
-	"os"
 	"strconv"
 	"strings"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 	"github.com/besrabasant/ssh-tunnel-manager/utils"
 	"github.com/lithammer/fuzzysearch/fuzzy"
 )
 
-func getConfigs() ([]configmanager.Entry, error) {
-	dirpath := config.DefaultConfigDir
-	if value := os.Getenv(config.ConfigDirFlagName); value != "" {
-		dirpath = value
-	}
-
-	configdir, err := utils.ResolveDir(dirpath)
-	if err != nil {
-		return nil, err
-	}
-
-	cfgs, err := configmanager.NewManager(configdir).GetConfigurations()
-	if err != nil {
-		return nil, fmt.Errorf("couldn't get saved configurations: %v", err)
-	}
-
-	if len(cfgs) == 0 {
-		return nil, nil
-	}
-
-	return cfgs, nil
-}
-
-func ListConfigurationTask(ctx context.Context, req *pb.ListConfigurationsRequest) (*pb.ListConfigurationsResponse, error) {
-	cfgs, err := getConfigs()
+func ListConfigurationTask(ctx context.Context, req *pb.ListConfigurationsRequest, app application.TunnelApplication) (*pb.ListConfigurationsResponse, error) {
+	cfgs, err := app.ListProfiles(ctx)
 	if err != nil {
 		return &pb.ListConfigurationsResponse{Result: "\nError while reading configurations found\n"}, nil
 	}
@@ -52,12 +29,10 @@ func ListConfigurationTask(ctx context.Context, req *pb.ListConfigurationsReques
 	}
 
 	// The user can filter for certain entries using Fuzzy matching.
-	searchPattern := req.SearchPattern
+	searchPattern := listSearchPattern(req)
 
 	if searchPattern != "" {
-		cfgs = configmanager.Entries(cfgs).Filter(func(c *configmanager.Entry) bool {
-			return fuzzy.Match(strings.ToLower(searchPattern), strings.ToLower(c.Name))
-		})
+		cfgs = filterProfiles(cfgs, searchPattern)
 	}
 
 	if len(cfgs) == 0 {
@@ -83,13 +58,30 @@ func ListConfigurationTask(ctx context.Context, req *pb.ListConfigurationsReques
 
 	configs := make([]*pb.TunnelConfig, 0, len(cfgs))
 	for i := range cfgs {
-		configs = append(configs, configmanager.ConvertConfigToRpcTunnelConfig(&cfgs[i]))
+		configs = append(configs, profileToRPC(cfgs[i]))
 	}
 
 	return &pb.ListConfigurationsResponse{Result: output.String(), Configs: configs}, nil
 }
 
-func writeConfigToOutput(out *strings.Builder, entry configmanager.Entry) {
+func listSearchPattern(req *pb.ListConfigurationsRequest) string {
+	if req == nil {
+		return ""
+	}
+	return req.SearchPattern
+}
+
+func filterProfiles(profiles []domain.Profile, pattern string) []domain.Profile {
+	filtered := make([]domain.Profile, 0, len(profiles))
+	for _, profile := range profiles {
+		if fuzzy.Match(strings.ToLower(pattern), strings.ToLower(profile.Name)) {
+			filtered = append(filtered, profile)
+		}
+	}
+	return filtered
+}
+
+func writeConfigToOutput(out *strings.Builder, entry domain.Profile) {
 	nameAndDesc := entry.Name
 	if strings.TrimSpace(entry.Description) != "" {
 		nameAndDesc += " (" + entry.Description + ")"
@@ -101,7 +93,7 @@ func writeConfigToOutput(out *strings.Builder, entry configmanager.Entry) {
 	}
 	localAddress := "auto"
 	if localPort != "" {
-		localAddress = "127.0.0.1:" + localPort
+		localAddress = config.DefaultLocalHost + ":" + localPort
 	}
 	out.WriteString(fmt.Sprintf(":%s\n", localPortDisplay))
 	out.WriteString(fmt.Sprintf("- Connection:                  %s\n", nameAndDesc))
@@ -113,7 +105,7 @@ func writeConfigToOutput(out *strings.Builder, entry configmanager.Entry) {
 	out.WriteString(fmt.Sprintf("- Private key:                 %s", entry.KeyFile))
 }
 
-func writeConfigToOutputLegacy(out *strings.Builder, entry configmanager.Entry) {
+func writeConfigToOutputLegacy(out *strings.Builder, entry domain.Profile) {
 	template := `%s
   - SSH server:  		%s
   - User:        		%s

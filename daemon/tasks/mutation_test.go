@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
@@ -22,10 +23,11 @@ func TestAddConfigurationPopulatesLegacyAndStructuredOutput(t *testing.T) {
 		RemotePort: 6443,
 		LocalPort:  6444,
 	}
+	app := newTestApplication(t, t.TempDir(), tunnelmanager.NewTunnelManager())
 	response, err := AddConfiguration(context.Background(), &rpc.AddOrUpdateConfigurationRequest{
 		Name: "dev",
 		Data: data,
-	})
+	}, app)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -4,29 +4,29 @@ import (
 	"context"
 
 	"github.com/besrabasant/ssh-tunnel-manager/daemon/tasks"
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
 type server struct {
 	rpc.UnimplementedDaemonServiceServer
-	service tunnelmanager.TunnelService
+	service application.TunnelApplication
 }
 
-func (s *server) RegisterTunnelService(service tunnelmanager.TunnelService) {
+func (s *server) RegisterTunnelService(service application.TunnelApplication) {
 	s.service = service
 }
 
 func (s *server) ListConfigurations(ctx context.Context, req *rpc.ListConfigurationsRequest) (*rpc.ListConfigurationsResponse, error) {
-	return tasks.ListConfigurationTask(ctx, req)
+	return tasks.ListConfigurationTask(ctx, req, s.service)
 }
 
 func (s *server) ListConfigurationsJSON(ctx context.Context, req *rpc.ListConfigurationsJSONRequest) (*rpc.ListConfigurationsJSONResponse, error) {
-	return tasks.ListConfigurationsJSONTask(ctx, req)
+	return tasks.ListConfigurationsJSONTask(ctx, req, s.service)
 }
 
 func (s *server) FetchConfiguration(ctx context.Context, req *rpc.FetchConfigurationRequest) (*rpc.FetchConfigurationResponse, error) {
-	return tasks.FetchTunnelConfigTask(ctx, req)
+	return tasks.FetchTunnelConfigTask(ctx, req, s.service)
 }
 
 func (s *server) UpdateConfiguration(ctx context.Context, req *rpc.AddOrUpdateConfigurationRequest) (*rpc.AddOrUpdateConfigurationResponse, error) {
@@ -38,11 +38,11 @@ func (s *server) UpdateConfigurationJSON(ctx context.Context, req *rpc.AddOrUpda
 }
 
 func (s *server) AddConfiguration(ctx context.Context, req *rpc.AddOrUpdateConfigurationRequest) (*rpc.AddOrUpdateConfigurationResponse, error) {
-	return tasks.AddConfiguration(ctx, req)
+	return tasks.AddConfiguration(ctx, req, s.service)
 }
 
 func (s *server) AddConfigurationJSON(ctx context.Context, req *rpc.AddOrUpdateConfigurationRequest) (*rpc.MutationResponse, error) {
-	return tasks.AddConfigurationJSON(ctx, req)
+	return tasks.AddConfigurationJSON(ctx, req, s.service)
 }
 
 func (s *server) DeleteConfiguration(ctx context.Context, req *rpc.DeleteConfigurationRequest) (*rpc.DeleteConfigurationResponse, error) {
