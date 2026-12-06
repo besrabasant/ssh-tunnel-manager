@@ -135,6 +135,7 @@ func connectTunnel(ctx context.Context, entry configmanager.Entry, server string
 	return nil
 }
 
+// registerConnection atomically enforces unique ports and active profile names.
 func (m *tunnelManager) registerConnection(port int, connection *ConnectionInfo) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -144,8 +145,21 @@ func (m *tunnelManager) registerConnection(port int, connection *ConnectionInfo)
 	if _, exists := m.Connections[port]; exists {
 		return fmt.Errorf("tunnel already exists on local port %d", port)
 	}
+	if name := connection.Config.Name; name != "" && m.hasConnectionForConfig(name) {
+		return fmt.Errorf("tunnel for configuration %q is already active", name)
+	}
 	m.Connections[port] = connection
 	return nil
+}
+
+// hasConnectionForConfig checks registered tunnels while the manager lock is held.
+func (m *tunnelManager) hasConnectionForConfig(name string) bool {
+	for _, connection := range m.Connections {
+		if connection.Config.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *tunnelManager) removeConnection(port int, name string) (*ConnectionInfo, bool) {

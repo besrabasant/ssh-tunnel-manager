@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.3.1] - 2026-12-06
+
+### Fixed
+- Prevent starting the same tunnel profile more than once when its local port is assigned automatically.
+
 ## [1.3.0] - 2026-12-06
 
 ### Added

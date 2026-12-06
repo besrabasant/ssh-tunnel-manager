@@ -37,7 +37,20 @@ func (s *tunnelService) StartTunnel(ctx context.Context, configName string, loca
 	if s.portIsActive(actualPort) {
 		return portConflictMessage(actualPort), nil
 	}
+	if port, active := s.configurationIsActive(configName); active {
+		return configurationConflictMessage(configName, port), nil
+	}
 	return s.startTunnel(ctx, cfg, actualPort)
+}
+
+// configurationIsActive finds the existing listener for a saved profile.
+func (s *tunnelService) configurationIsActive(name string) (int, bool) {
+	for port, connection := range s.manager.GetConnections() {
+		if connection.Config.Name == name {
+			return port, true
+		}
+	}
+	return 0, false
 }
 
 func configuredPort(requested int32, saved int) int32 {
@@ -57,6 +70,11 @@ func (s *tunnelService) portIsActive(port int32) bool {
 
 func portConflictMessage(port int32) string {
 	return fmt.Sprintf("\nCannot start tunnel as connection is already open on port %d\n", port)
+}
+
+// configurationConflictMessage describes an already-running profile.
+func configurationConflictMessage(name string, port int) string {
+	return fmt.Sprintf("\nCannot start tunnel: configuration %q is already active on port %d\n", name, port)
 }
 
 func (s *tunnelService) startTunnel(ctx context.Context, cfg configmanager.Entry, port int32) (string, error) {

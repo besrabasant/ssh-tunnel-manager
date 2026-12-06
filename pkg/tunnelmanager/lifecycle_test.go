@@ -5,6 +5,7 @@ package tunnelmanager
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
@@ -24,6 +25,37 @@ func TestOldWorkerCannotRemoveReplacementTunnel(t *testing.T) {
 	if manager.GetConnections()[41000] == nil {
 		t.Fatal("replacement tunnel was removed by stale worker cleanup")
 	}
+}
+
+// TestRegisterConnectionRejectsDuplicateConfigurationConcurrently permits one active profile.
+func TestRegisterConnectionRejectsDuplicateConfigurationConcurrently(t *testing.T) {
+	manager := &tunnelManager{Connections: make(SSHConnections)}
+	var wait sync.WaitGroup
+	results := make(chan bool, 8)
+	for port := 42000; port < 42008; port++ {
+		wait.Add(1)
+		go func(port int) {
+			defer wait.Done()
+			results <- registerNamedTestConnection(manager, port)
+		}(port)
+	}
+	wait.Wait()
+	close(results)
+	registered := 0
+	for succeeded := range results {
+		if succeeded {
+			registered++
+		}
+	}
+	if registered != 1 || len(manager.GetConnections()) != 1 {
+		t.Fatalf("registered = %d, connections = %d; want exactly one", registered, len(manager.GetConnections()))
+	}
+}
+
+// registerNamedTestConnection attempts to register one shared profile.
+func registerNamedTestConnection(manager *tunnelManager, port int) bool {
+	connection := &ConnectionInfo{Config: configmanager.Entry{Name: "shared"}}
+	return manager.registerConnection(port, connection) == nil
 }
 
 func TestGetConnectionsReturnsIndependentSnapshot(t *testing.T) {
