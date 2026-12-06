@@ -122,6 +122,14 @@ If installed from source, run:
    sshtm kill 8080
    ```
 
+## Interactive dashboard
+
+Run `sshtm` without a subcommand to browse and manage configurations. The dashboard
+shows each SSH destination and whether its tunnel is active. Use `/` to search,
+`a` to add, `e` to edit, `d` to delete with confirmation, and Enter to start or stop
+the selected tunnel. The standalone `sshtm add` and `sshtm edit <name>` commands
+use the same validated, multi-page form.
+
 ## Configuration fields
 
 When adding or editing a tunnel, `sshtm` stores these fields:
@@ -146,8 +154,8 @@ sshtm [command]
 | Command | Aliases | Description |
 | --- | --- | --- |
 | `list [search pattern]` | `ls`, `l` | List saved SSH tunnel configurations, optionally filtered with fuzzy search. |
-| `add` | `a` | Add a new SSH tunnel configuration using an interactive form. |
-| `edit` | `e` | Edit an existing SSH tunnel configuration. |
+| `add` | `a` | Add a new SSH tunnel configuration using the guided terminal form. |
+| `edit` | `e` | Edit an existing SSH tunnel configuration using the guided terminal form. |
 | `delete` | `del`, `d` | Delete an existing SSH tunnel configuration. |
 | `tunnel <configuration name> [local port]` | `t` | Start an SSH tunnel from a saved configuration, optionally overriding the local port. |
 | `active` | | List active SSH tunnels. |

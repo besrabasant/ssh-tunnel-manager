@@ -5,10 +5,10 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Added
-- 
+- Add a searchable Bubble Tea configuration dashboard with guided add/edit forms and confirmed deletion.
 
 ### Changed
-- 
+- Use the shared Bubble Tea form flow for the standalone `add` and `edit` commands.
 
 ### Fixed
 - 

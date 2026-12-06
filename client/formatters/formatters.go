@@ -6,14 +6,17 @@ package formatters
 
 import (
 	"fmt"
+	"image/color"
 	"io"
 	"net"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
-	"github.com/charmbracelet/lipgloss"
+	"golang.org/x/term"
 )
 
 var ansiEscape = regexp.MustCompile("\\x1b\\[[0-9;]*m")
@@ -24,28 +27,57 @@ type Formatter[T any] interface {
 }
 
 type styles struct {
-	title   lipgloss.Style
-	rule    lipgloss.Style
-	heading lipgloss.Style
-	label   lipgloss.Style
-	value   lipgloss.Style
-	success lipgloss.Style
-	error   lipgloss.Style
-	muted   lipgloss.Style
+	title   outputStyle
+	rule    outputStyle
+	heading outputStyle
+	label   outputStyle
+	value   outputStyle
+	success outputStyle
+	error   outputStyle
+	muted   outputStyle
+}
+
+// outputStyle applies Lip Gloss styling only when the destination is a terminal.
+type outputStyle struct {
+	style lipgloss.Style
+	color bool
 }
 
 func newStyles(w io.Writer) styles {
-	renderer := lipgloss.NewRenderer(w)
+	color := writerSupportsColor(w)
 	return styles{
-		title:   renderer.NewStyle().Bold(true).Foreground(lipgloss.Color("205")),
-		rule:    renderer.NewStyle().Foreground(lipgloss.Color("240")),
-		heading: renderer.NewStyle().Bold(true).Foreground(lipgloss.Color("81")),
-		label:   renderer.NewStyle().Foreground(lipgloss.Color("245")),
-		value:   renderer.NewStyle().Foreground(lipgloss.Color("252")),
-		success: renderer.NewStyle().Foreground(lipgloss.Color("42")),
-		error:   renderer.NewStyle().Foreground(lipgloss.Color("203")),
-		muted:   renderer.NewStyle().Foreground(lipgloss.Color("245")),
+		title:   styled(color, lipgloss.Color("205"), true),
+		rule:    styled(color, lipgloss.Color("240"), false),
+		heading: styled(color, lipgloss.Color("81"), true),
+		label:   styled(color, lipgloss.Color("245"), false),
+		value:   styled(color, lipgloss.Color("252"), false),
+		success: styled(color, lipgloss.Color("42"), false),
+		error:   styled(color, lipgloss.Color("203"), false),
+		muted:   styled(color, lipgloss.Color("245"), false),
 	}
+}
+
+// styled creates a foreground style that follows the selected color policy.
+func styled(color bool, foreground color.Color, bold bool) outputStyle {
+	return outputStyle{style: lipgloss.NewStyle().Bold(bold).Foreground(foreground), color: color}
+}
+
+// writerSupportsColor checks terminal capability and the NO_COLOR convention.
+func writerSupportsColor(writer io.Writer) bool {
+	if os.Getenv("NO_COLOR") != "" {
+		return false
+	}
+	file, ok := writer.(*os.File)
+	return ok && term.IsTerminal(int(file.Fd()))
+}
+
+// Render styles text and strips ANSI sequences when color is disabled.
+func (s outputStyle) Render(value string) string {
+	rendered := s.style.Render(value)
+	if !s.color {
+		return ansiEscape.ReplaceAllString(rendered, "")
+	}
+	return rendered
 }
 
 func writeLine(builder *strings.Builder, line string) {
@@ -87,7 +119,7 @@ func (f ConfigurationListFormatter) Format(response *rpc.ListConfigurationsRespo
 	return output.String()
 }
 
-func descriptionSuffix(description string, muted lipgloss.Style) string {
+func descriptionSuffix(description string, muted outputStyle) string {
 	if strings.TrimSpace(description) == "" {
 		return ""
 	}
