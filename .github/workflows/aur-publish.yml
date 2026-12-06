@@ -25,6 +25,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Install base tools
+        run: |
+          pacman -Sy --noconfirm base-devel git openssh
+
       - name: Verify release tag belongs to master
         run: |
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
@@ -38,10 +42,6 @@ jobs:
             echo "Manual AUR publishing is allowed only from master." >&2
             exit 1
           fi
-
-      - name: Install base tools
-        run: |
-          pacman -Sy --noconfirm base-devel git openssh
 
       - name: Configure SSH
         env:
