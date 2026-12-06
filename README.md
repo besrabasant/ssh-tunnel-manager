@@ -27,7 +27,7 @@ Before starting a tunnel, make sure the SSH server key is present in `~/.ssh/kno
 
 ## Requirements
 
-- **Go 1.26 or later** for building from source.
+- **Go 1.26.11 or later** for building from source.
 - **Git** for cloning the repository.
 
 - **systemd user services** on Linux or **LaunchAgents** on macOS for the installed daemon service.
