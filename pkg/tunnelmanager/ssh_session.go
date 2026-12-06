@@ -13,8 +13,20 @@ import (
 	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"golang.org/x/crypto/ssh"
+)
+
+const (
+	// sshConnectionTimeout bounds TCP and SSH handshake attempts.
+	sshConnectionTimeout = 10 * time.Second
+	// sshMonitorInterval controls health checks for established tunnels.
+	sshMonitorInterval = 5 * time.Second
+	// sshProbeTimeout bounds an SSH keepalive probe.
+	sshProbeTimeout = 5 * time.Second
+	// probeResultCapacity prevents a timed-out probe goroutine from blocking on send.
+	probeResultCapacity = 1
 )
 
 // ensureServerAddress validates SSH addresses and supplies the default port.
@@ -34,7 +46,7 @@ func ensureServerAddress(address string) (string, error) {
 
 func validatedSSHAddress(host, port string) (string, error) {
 	portNumber, err := strconv.Atoi(port)
-	if host == "" || err != nil || portNumber < 1 || portNumber > 65535 {
+	if host == "" || err != nil || portNumber < domain.MinimumRemotePort || portNumber > domain.MaximumPort {
 		return "", fmt.Errorf("invalid SSH server port %q", port)
 	}
 	return net.JoinHostPort(host, port), nil
@@ -86,7 +98,7 @@ func newSSHClientConfig(entry configmanager.Entry) (*ssh.ClientConfig, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ssh.ClientConfig{User: entry.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(key)}, HostKeyCallback: callback, Timeout: 10 * time.Second}, nil
+	return &ssh.ClientConfig{User: entry.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(key)}, HostKeyCallback: callback, Timeout: sshConnectionTimeout}, nil
 }
 
 func dialSSHContext(ctx context.Context, address string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
@@ -112,7 +124,7 @@ func dialSSHContext(ctx context.Context, address string, cfg *ssh.ClientConfig) 
 }
 
 func dialSSHTransport(ctx context.Context, address string, timeout time.Duration) (net.Conn, func() bool, error) {
-	connection, err := (&net.Dialer{Timeout: timeout}).DialContext(ctx, "tcp", address)
+	connection, err := (&net.Dialer{Timeout: timeout}).DialContext(ctx, config.TCPNetwork, address)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -133,7 +145,7 @@ func dialSSHTransport(ctx context.Context, address string, timeout time.Duration
 // the network connection was invalidated while the machine was asleep. A
 // local listener remains usable throughout the reconnect attempt.
 func (m *tunnelManager) monitorTunnel(ctx context.Context, ci *ConnectionInfo) {
-	ticker := time.NewTicker(5 * time.Second)
+	ticker := time.NewTicker(sshMonitorInterval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -161,7 +173,7 @@ func (m *tunnelManager) reconnectIfNeeded(ctx context.Context, ci *ConnectionInf
 // permanently block the monitor after resume. Replacing the client closes the
 // old one and releases the request goroutine if the timeout fires.
 func probeSSHClient(client *ssh.Client) error {
-	result := make(chan error, 1)
+	result := make(chan error, probeResultCapacity)
 	go func() {
 		_, _, err := client.SendRequest("keepalive@openssh.com", true, nil)
 		result <- err
@@ -170,7 +182,7 @@ func probeSSHClient(client *ssh.Client) error {
 	select {
 	case err := <-result:
 		return err
-	case <-time.After(5 * time.Second):
+	case <-time.After(sshProbeTimeout):
 		return context.DeadlineExceeded
 	}
 }

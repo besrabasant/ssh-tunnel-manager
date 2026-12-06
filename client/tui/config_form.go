@@ -11,6 +11,7 @@ import (
 
 	"charm.land/bubbletea/v2"
 	"charm.land/huh/v2"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 )
 
@@ -95,8 +96,8 @@ func validateRequired(text string) error {
 // validatePort checks a numeric TCP port against the requested range.
 func validatePort(text string, minimum int) error {
 	port, err := strconv.Atoi(strings.TrimSpace(text))
-	if err != nil || port < minimum || port > 65535 {
-		return fmt.Errorf("enter a port from %d to 65535", minimum)
+	if err != nil || port < minimum || port > domain.MaximumPort {
+		return fmt.Errorf("enter a port from %d to %d", minimum, domain.MaximumPort)
 	}
 	return nil
 }

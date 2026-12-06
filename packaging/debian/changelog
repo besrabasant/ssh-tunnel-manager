@@ -1,3 +1,9 @@
+sshtm (1.4.2-1) unstable; urgency=medium
+
+  * Centralize operational security, networking, port, and timeout values.
+
+ -- Basant Besra <basant.besra@gmail.com>  Sun, 06 Dec 2026 19:00:00 +0530
+
 sshtm (1.4.1-1) unstable; urgency=medium
 
   * Preserve RPC mutation messages and tunnel startup error details after the architecture refactor.

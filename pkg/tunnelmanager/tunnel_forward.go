@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log"
 	"net"
+
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 )
 
 func (m *tunnelManager) startTunnelWorkers(ctx context.Context, connection *ConnectionInfo) {
@@ -50,14 +52,14 @@ func (m *tunnelManager) dialRemote(ctx context.Context, connection *ConnectionIn
 	if client == nil {
 		return nil, errors.New("SSH client is closed")
 	}
-	remote, err := client.Dial("tcp", connection.RemoteAddr)
+	remote, err := client.Dial(config.TCPNetwork, connection.RemoteAddr)
 	if err == nil {
 		return remote, nil
 	}
 	if err := m.recreateSSHClient(ctx, connection); err != nil {
 		return nil, fmt.Errorf("reconnect SSH client: %w", err)
 	}
-	return connection.getClient().Dial("tcp", connection.RemoteAddr)
+	return connection.getClient().Dial(config.TCPNetwork, connection.RemoteAddr)
 }
 func connectionSnapshots(connections SSHConnections) SSHConnections {
 	snapshots := make(SSHConnections, len(connections))

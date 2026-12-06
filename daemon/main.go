@@ -23,6 +23,9 @@ import (
 	"google.golang.org/grpc"
 )
 
+// signalChannelCapacity allows one shutdown signal to be queued for the daemon.
+const signalChannelCapacity = 1
+
 // main runs the daemon and reports startup or serving failures.
 func main() {
 	if err := runDaemon(); err != nil {
@@ -87,7 +90,7 @@ func configuredConfigDir() string {
 
 // stopOnSignal persists active tunnels and gracefully stops the gRPC server.
 func stopOnSignal(grpcServer *grpc.Server, service application.TunnelApplication) {
-	signals := make(chan os.Signal, 1)
+	signals := make(chan os.Signal, signalChannelCapacity)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		<-signals

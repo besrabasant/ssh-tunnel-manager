@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/client/formatters"
 	"github.com/besrabasant/ssh-tunnel-manager/client/lib"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 	"github.com/spf13/cobra"
 )
@@ -57,7 +57,7 @@ Example Usage:
 		}
 		defer cleanup()
 
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), config.TunnelOperationTimeout)
 		defer cancel()
 
 		r, err := c.KillTunnel(ctx, &rpc.KillTunnelRequest{ConfigName: tunnelIdentifier, LocalPort: int32(localPort)})

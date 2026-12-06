@@ -12,7 +12,15 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+)
+
+const (
+	// startResultCapacity buffers the startup status and success messages.
+	startResultCapacity = 2
+	// startErrorCapacity buffers one startup failure.
+	startErrorCapacity = 1
 )
 
 // tunnelManager owns tunnel state and provides immutable connection snapshots.
@@ -30,7 +38,7 @@ func NewTunnelManager() TunnelManager {
 
 // CreateResultChannels returns request-local channels for one startup attempt.
 func (m *tunnelManager) CreateResultChannels() (chan string, chan error) {
-	return make(chan string, 2), make(chan error, 1)
+	return make(chan string, startResultCapacity), make(chan error, startErrorCapacity)
 }
 
 // GetConnections returns stable profile snapshots without exposing manager state.
@@ -85,7 +93,7 @@ func (m *tunnelManager) startTunnel(ctx context.Context, entry configmanager.Ent
 		return err
 	}
 	remoteAddress := net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))
-	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(requestedPort)))
+	listener, err := net.Listen(config.TCPNetwork, net.JoinHostPort(config.DefaultLocalHost, strconv.Itoa(requestedPort)))
 	if err != nil {
 		return fmt.Errorf("listen for local tunnel: %w", err)
 	}

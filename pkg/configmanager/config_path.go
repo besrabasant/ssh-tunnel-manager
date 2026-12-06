@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
@@ -21,5 +22,5 @@ func configurationPath(dir, name string) (string, error) {
 
 // writeConfigFile writes profile metadata with owner-only permissions.
 func writeConfigFile(path string, data []byte) error {
-	return utils.WriteFileAtomic(path, data, 0600)
+	return utils.WriteFileAtomic(path, data, config.PrivateFileMode)
 }

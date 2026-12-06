@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"net"
 	"strconv"
-	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
@@ -28,7 +27,7 @@ func CreateDaemonServiceClient() (pb.DaemonServiceClient, func(), error) {
 		return nil, nil, fmt.Errorf("load daemon token: %w", err)
 	}
 	address := net.JoinHostPort(settings.Daemon.Host, strconv.Itoa(settings.Daemon.Port))
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), config.DaemonConnectTimeout)
 	defer cancel()
 	conn, err := grpc.DialContext(ctx, address,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
@@ -49,7 +48,7 @@ type daemonTokenCredentials struct {
 }
 
 func (c daemonTokenCredentials) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
-	return map[string]string{"authorization": "Bearer " + c.token}, nil
+	return map[string]string{config.DaemonAuthorizationHeader: config.DaemonBearerTokenPrefix + c.token}, nil
 }
 
 func (daemonTokenCredentials) RequireTransportSecurity() bool {

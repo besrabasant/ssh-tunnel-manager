@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"time"
 
 	"github.com/besrabasant/ssh-tunnel-manager/client/formatters"
 	"github.com/besrabasant/ssh-tunnel-manager/client/lib"
+	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 	"github.com/spf13/cobra"
 )
@@ -54,8 +55,7 @@ Usage:
 		// Parse given port
 		localPortInt, err := strconv.Atoi(localPortStr)
 		if err != nil {
-			// If no local port provided set as -1
-			localPortInt = -1
+			localPortInt = domain.UseSavedLocalPort
 		}
 		localPort = localPortInt
 
@@ -66,7 +66,7 @@ Usage:
 		}
 		defer cleanup()
 
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), config.TunnelOperationTimeout)
 		defer cancel()
 
 		r, err := c.StartTunnel(ctx, &pb.StartTunnelRequest{ConfigName: configName, LocalPort: int32(localPort)})
