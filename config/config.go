@@ -5,7 +5,7 @@
 package config
 
 // AppVersion is updated by the release workflow.
-var AppVersion = "1.3.1"
+var AppVersion = "1.3.2"
 
 // DefaultSSHPort is the SSH port used when none is supplied.
 const DefaultSSHPort = "22"

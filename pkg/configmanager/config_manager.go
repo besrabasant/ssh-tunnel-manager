@@ -100,7 +100,7 @@ func (m *manager) AddConfiguration(entry Entry) error {
 	if err != nil {
 		return err
 	}
-	err = writeConfigFile(filename, file)
+	err = utils.WriteFileAtomicNoReplace(filename, file, 0600)
 	if err != nil {
 		return fmt.Errorf("couldn't write file %s: %v", filename, err)
 	}

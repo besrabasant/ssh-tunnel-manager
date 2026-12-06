@@ -1,3 +1,9 @@
+sshtm (1.3.2-1) unstable; urgency=medium
+
+  * Make profile creation atomic so duplicate concurrent additions cannot replace saved data.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 17:15:00 +0530
+
 sshtm (1.3.1-1) unstable; urgency=medium
 
   * Prevent duplicate active tunnels for the same profile with automatic local ports.
