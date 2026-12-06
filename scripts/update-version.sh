@@ -10,7 +10,7 @@ version="$1"
 version="${version#refs/tags/}"
 version="${version#v}"
 
-if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+if ! printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
   echo "Invalid semantic version: $1" >&2
   exit 1
 fi
