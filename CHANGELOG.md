@@ -5,19 +5,29 @@ All notable changes to this project will be documented in this file. The format 
 ## [Unreleased]
 
 ### Added
-- Add a searchable Bubble Tea configuration dashboard with guided add/edit forms and confirmed deletion.
+-
 
 ### Changed
-- Use the shared Bubble Tea form flow for the standalone `add` and `edit` commands.
+-
 
 ### Fixed
-- 
+-
 
 ### Deprecated
 -
 
 ### Removed
-- 
+-
+
+## [1.3.0] - 2026-12-06
+
+### Added
+- Add a Bubble Tea v2 configuration dashboard with searchable profiles and CRUD controls.
+- Browse private-key files with case-insensitive fuzzy filtering and absolute-path selection.
+
+### Changed
+- Use one scrolling configuration form with Up/Down field navigation for dashboard and standalone add/edit commands.
+- Allow Escape to cancel forms while retaining Ctrl+C cancellation.
 
 ## [1.2.0] - 2026-12-06
 
