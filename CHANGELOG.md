@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.1] - 2026-12-06
+
+### Fixed
+- Preserve existing RPC mutation error messages and start failure details through the new application layer.
+
 ## [1.4.0] - 2026-12-06
 
 ### Changed

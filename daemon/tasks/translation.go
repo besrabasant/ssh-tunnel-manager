@@ -5,6 +5,7 @@ package tasks
 
 import (
 	"errors"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
@@ -21,4 +22,16 @@ func profileToRPC(profile domain.Profile) *rpc.TunnelConfig {
 	return &rpc.TunnelConfig{Name: profile.Name, Description: profile.Description, Server: profile.Server,
 		User: profile.User, KeyFile: profile.KeyFile, RemoteHost: profile.RemoteHost,
 		RemotePort: int32(profile.RemotePort), LocalPort: int32(profile.LocalPort)}
+}
+
+func activeProfilePort(err error) (int, bool) {
+	var activeErr *application.ProfileActiveError
+	if !errors.As(err, &activeErr) {
+		return 0, false
+	}
+	return activeErr.Port, true
+}
+
+func mutationError(message string) *rpc.MutationResponse {
+	return &rpc.MutationResponse{Status: rpc.ResponseStatus_Error, Message: message}
 }

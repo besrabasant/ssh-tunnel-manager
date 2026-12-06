@@ -1,3 +1,9 @@
+sshtm (1.4.1-1) unstable; urgency=medium
+
+  * Preserve RPC mutation messages and tunnel startup error details after the architecture refactor.
+
+ -- Basant Besra <besrabasant@gmail.com>  Sun, 06 Dec 2026 18:07:49 +0530
+
 sshtm (1.4.0-1) unstable; urgency=medium
 
   * Refactor tunnel operations through domain, application, and adapter layers.

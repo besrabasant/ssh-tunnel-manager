@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
@@ -44,4 +45,45 @@ func TestAddConfigurationPopulatesLegacyAndStructuredOutput(t *testing.T) {
 	if response.GetMessage() != "Successfully added new configuration dev" {
 		t.Fatalf("expected structured message, got %q", response.GetMessage())
 	}
+	duplicate, err := AddConfigurationJSON(context.Background(), &rpc.AddOrUpdateConfigurationRequest{Name: "dev", Data: data}, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if duplicate.GetMessage() != "A configuration already exists with name \"dev\"" {
+		t.Fatalf("expected legacy duplicate message, got %q", duplicate.GetMessage())
+	}
 }
+
+func TestMutationJSONKeepsActivePortMessages(t *testing.T) {
+	dir := t.TempDir()
+	entry := profileFromRPC(&rpc.TunnelConfig{Name: "dev", Server: "example.com:22", User: "root", KeyFile: "/key", RemoteHost: "localhost", RemotePort: 22})
+	manager := activeProfileManager{TunnelManager: tunnelmanager.NewTunnelManager()}
+	profiles := configmanager.NewManager(dir)
+	if err := profiles.AddConfiguration(entry); err != nil {
+		t.Fatal(err)
+	}
+	manager.connections = tunnelmanager.SSHConnections{5432: {Config: entry}}
+	app := newTestApplication(t, dir, manager)
+	request := &rpc.AddOrUpdateConfigurationRequest{Name: entry.Name, Data: profileToRPC(entry)}
+	updated, err := UpdateConfigurationJSON(context.Background(), request, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.GetMessage() != "Cannot update configuration: connection open on port 5432" {
+		t.Fatalf("update message = %q", updated.GetMessage())
+	}
+	deleted, err := DeleteConfigurationJSON(context.Background(), &rpc.DeleteConfigurationRequest{Name: entry.Name}, app)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if deleted.GetMessage() != "Cannot delete configuration: connection open on port 5432" {
+		t.Fatalf("delete message = %q", deleted.GetMessage())
+	}
+}
+
+type activeProfileManager struct {
+	tunnelmanager.TunnelManager
+	connections tunnelmanager.SSHConnections
+}
+
+func (m activeProfileManager) GetConnections() tunnelmanager.SSHConnections { return m.connections }

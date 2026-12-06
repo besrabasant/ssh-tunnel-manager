@@ -73,7 +73,7 @@ func (s *Service) rejectActiveProfile(ctx context.Context, name string) error {
 	if err != nil || !active {
 		return err
 	}
-	return fmt.Errorf("%w on port %d", ErrProfileActive, port)
+	return &ProfileActiveError{Port: port}
 }
 
 func translateProfileError(err error, name string) error {

@@ -3,7 +3,10 @@
 
 package application
 
-import "errors"
+import (
+	"errors"
+	"fmt"
+)
 
 var (
 	// ErrProfileAlreadyExists classifies attempts to create duplicate profiles.
@@ -15,3 +18,14 @@ var (
 	// ErrTunnelStateChanged reports a tunnel removed between lookup and stop.
 	ErrTunnelStateChanged = errors.New("tunnel state changed during operation")
 )
+
+// ProfileActiveError identifies the active listener that blocks profile changes.
+type ProfileActiveError struct{ Port int }
+
+// Error reports which listener currently uses the profile.
+func (e *ProfileActiveError) Error() string {
+	return fmt.Sprintf("%s on port %d", ErrProfileActive, e.Port)
+}
+
+// Unwrap allows callers to classify active-profile conflicts with errors.Is.
+func (e *ProfileActiveError) Unwrap() error { return ErrProfileActive }
