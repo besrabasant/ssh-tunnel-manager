@@ -5,6 +5,7 @@ package tunnelmanager
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
 
@@ -75,8 +76,8 @@ func TestGetConnectionsReturnsIndependentSnapshot(t *testing.T) {
 func TestShutdownRejectsTunnelRegistration(t *testing.T) {
 	manager := &tunnelManager{Connections: make(SSHConnections)}
 	manager.Shutdown()
-	if err := manager.registerConnection(41002, &ConnectionInfo{}); err == nil {
-		t.Fatal("manager accepted a tunnel after shutdown")
+	if err := manager.registerConnection(41002, &ConnectionInfo{}); !errors.Is(err, ErrTunnelManagerShuttingDown) {
+		t.Fatalf("registration error = %v, want %v", err, ErrTunnelManagerShuttingDown)
 	}
 }
 

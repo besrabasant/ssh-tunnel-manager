@@ -5,5 +5,9 @@ package tunnelmanager
 
 import "errors"
 
-// ErrSSHClientUnavailable indicates that a tunnel was stopped before forwarding could dial.
-var ErrSSHClientUnavailable = errors.New("SSH client is closed")
+var (
+	// ErrSSHClientUnavailable indicates that a tunnel was stopped before forwarding could dial.
+	ErrSSHClientUnavailable = errors.New("SSH client is closed")
+	// ErrTunnelManagerShuttingDown indicates that tunnel registration was attempted after shutdown.
+	ErrTunnelManagerShuttingDown = errors.New("tunnel manager is shutting down")
+)
