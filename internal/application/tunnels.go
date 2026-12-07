@@ -23,7 +23,7 @@ func (s *Service) StartTunnel(ctx context.Context, name string, requestedPort in
 	var output string
 	err := s.withProfileLock(ctx, name, func() error {
 		var startErr error
-		output, startErr = s.startTunnel(ctx, name, requestedPort)
+		output, startErr = s.startTunnel(ctx, name, requestedPort, true)
 		return startErr
 	})
 	return output, err
@@ -33,7 +33,7 @@ func validRequestedPort(port int32) bool {
 	return port == domain.UseSavedLocalPort || port >= domain.AutomaticLocalPort && port <= domain.MaximumPort
 }
 
-func (s *Service) startTunnel(ctx context.Context, name string, requestedPort int32) (string, error) {
+func (s *Service) startTunnel(ctx context.Context, name string, requestedPort int32, persist bool) (string, error) {
 	profile, err := s.GetProfile(ctx, name)
 	if err != nil {
 		return "", err
@@ -49,6 +49,10 @@ func (s *Service) startTunnel(ctx context.Context, name string, requestedPort in
 	if err != nil {
 		return output, fmt.Errorf("failed to start tunnel: %w", err)
 	}
+	if !persist {
+		return output, nil
+	}
+	s.removePendingRestore(name)
 	return output, s.PersistTunnels(ctx)
 }
 
@@ -88,26 +92,17 @@ func (s *Service) PersistTunnels(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return s.state.Save(ctx, active)
-}
-
-// RestoreTunnels starts saved tunnels asynchronously and reports individual failures.
-func (s *Service) RestoreTunnels(ctx context.Context) error {
-	active, err := s.state.Load(ctx)
-	if err != nil {
-		return err
-	}
-	for _, tunnel := range active {
-		go s.restoreTunnel(ctx, tunnel)
-	}
-	return nil
-}
-
-func (s *Service) restoreTunnel(ctx context.Context, tunnel domain.ActiveTunnel) {
-	if _, err := s.StartTunnel(ctx, tunnel.ConfigName, int32(tunnel.LocalPort)); err != nil && s.report != nil {
-		s.report(fmt.Errorf("restore tunnel %q: %w", tunnel.ConfigName, err))
-	}
+	return s.state.Save(ctx, mergeRestoringTunnels(active, s.pendingRestores()))
 }
 
 // Shutdown delegates process shutdown to the runtime adapter.
-func (s *Service) Shutdown() { s.runtime.Shutdown() }
+func (s *Service) Shutdown() {
+	s.restoreMu.Lock()
+	s.shutdown = true
+	if s.restoreCancel != nil {
+		s.restoreCancel()
+	}
+	s.restoreMu.Unlock()
+	s.restoreWG.Wait()
+	s.runtime.Shutdown()
+}

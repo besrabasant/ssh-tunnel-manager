@@ -65,7 +65,14 @@ func (s *Service) deleteProfile(ctx context.Context, name string) error {
 	if err := s.rejectActiveProfile(ctx, name); err != nil {
 		return err
 	}
-	return translateProfileError(s.profiles.DeleteProfile(ctx, name), name)
+	if err := translateProfileError(s.profiles.DeleteProfile(ctx, name), name); err != nil {
+		return err
+	}
+	if s.isPendingRestore(name) {
+		s.removePendingRestore(name)
+		return s.PersistTunnels(ctx)
+	}
+	return nil
 }
 
 func (s *Service) rejectActiveProfile(ctx context.Context, name string) error {

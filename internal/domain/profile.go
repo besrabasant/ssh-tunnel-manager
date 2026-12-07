@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	MinimumRemotePort  = 1
+	MinimumPort        = 1
+	MinimumRemotePort  = MinimumPort
 	AutomaticLocalPort = 0
 	MaximumPort        = 65535
 	UseSavedLocalPort  = -1

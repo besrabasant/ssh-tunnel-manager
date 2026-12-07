@@ -126,6 +126,8 @@ Description=SSH Tunnel Manager Daemon
 [Service]
 Type=simple
 ExecStart=$DAEMON_BIN
+Restart=on-failure
+RestartSec=2s
 
 [Install]
 WantedBy=default.target

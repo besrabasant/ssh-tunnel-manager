@@ -85,8 +85,8 @@ func validateDaemonSettings(settings Settings) error {
 	if !isLoopbackHost(settings.Daemon.Host) {
 		return fmt.Errorf("daemon host %q must be a loopback IP address", settings.Daemon.Host)
 	}
-	if settings.Daemon.Port < domain.MinimumRemotePort || settings.Daemon.Port > domain.MaximumPort {
-		return fmt.Errorf("daemon port %d is outside %d-%d", settings.Daemon.Port, domain.MinimumRemotePort, domain.MaximumPort)
+	if settings.Daemon.Port < domain.MinimumPort || settings.Daemon.Port > domain.MaximumPort {
+		return fmt.Errorf("daemon port %d is outside %d-%d", settings.Daemon.Port, domain.MinimumPort, domain.MaximumPort)
 	}
 	return nil
 }
