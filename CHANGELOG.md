@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-07
+
+### Added
+- Store encrypted SSH private-key passphrases in the operating system keyring from CLI, TUI, and desktop profile forms.
+- Resolve saved keyring passphrases when opening or reconnecting SSH tunnels while keeping passphrases out of profile files and daemon RPC payloads.
+
+### Security
+- Keep passphrases in the client-side keyring and clear transient private-key and passphrase buffers after use.
+
+### Fixed
+- Remove a newly written keyring secret if profile persistence fails, including when the existing profile reference pointed to a missing secret.
+
+
 ### Added
 -
 

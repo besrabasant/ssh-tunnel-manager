@@ -18,11 +18,14 @@ import (
 
 type profileForm struct {
 	name, description, server, user, keyFile, remoteHost *widget.Entry
+	keyPassphrase                                        *widget.Entry
 	remotePort, localPort                                *widget.Entry
+	removePassphrase                                     *widget.Check
+	keyPassphraseRef                                     string
 }
 
 func newProfileForm(entry configmanager.Entry) *profileForm {
-	form := &profileForm{name: widget.NewEntry(), description: widget.NewEntry(), server: widget.NewEntry(), user: widget.NewEntry(), keyFile: widget.NewEntry(), remoteHost: widget.NewEntry(), remotePort: widget.NewEntry(), localPort: widget.NewEntry()}
+	form := &profileForm{name: widget.NewEntry(), description: widget.NewEntry(), server: widget.NewEntry(), user: widget.NewEntry(), keyFile: widget.NewEntry(), keyPassphrase: widget.NewPasswordEntry(), remoteHost: widget.NewEntry(), remotePort: widget.NewEntry(), localPort: widget.NewEntry(), removePassphrase: widget.NewCheck("Remove saved keyring passphrase", nil)}
 	form.setValues(entry)
 	return form
 }
@@ -33,9 +36,19 @@ func (f *profileForm) setValues(entry configmanager.Entry) {
 	f.server.SetText(entry.Server)
 	f.user.SetText(entry.User)
 	f.keyFile.SetText(entry.KeyFile)
+	f.keyPassphraseRef = entry.KeyPassphraseRef
+	f.keyPassphrase.SetPlaceHolder(passphrasePlaceholder(entry.KeyPassphraseRef))
 	f.remoteHost.SetText(entry.RemoteHost)
 	f.remotePort.SetText(strconv.Itoa(entry.RemotePort))
 	f.localPort.SetText(strconv.Itoa(entry.LocalPort))
+}
+
+// passphrasePlaceholder explains whether the keyring already has a passphrase.
+func passphrasePlaceholder(ref string) string {
+	if ref != "" {
+		return "Leave blank to keep the current passphrase"
+	}
+	return "Optional; only needed for encrypted keys"
 }
 
 func (d *dashboard) showForm(entry configmanager.Entry, editing bool) {
@@ -54,7 +67,11 @@ func (d *dashboard) showForm(entry configmanager.Entry, editing bool) {
 }
 
 func (f *profileForm) items(d *dashboard) []*widget.FormItem {
-	return []*widget.FormItem{{Text: "Name", Widget: f.name}, {Text: "Description", Widget: f.description}, {Text: "SSH server", Widget: f.server}, {Text: "User", Widget: f.user}, {Text: "Private key", Widget: f.keyPicker(d)}, {Text: "Remote host", Widget: f.remoteHost}, {Text: "Remote port", Widget: f.remotePort}, {Text: "Local port", Widget: f.localPort}}
+	items := []*widget.FormItem{{Text: "Name", Widget: f.name}, {Text: "Description", Widget: f.description}, {Text: "SSH server", Widget: f.server}, {Text: "User", Widget: f.user}, {Text: "Private key", Widget: f.keyPicker(d)}, {Text: "Encrypted key passphrase", Widget: f.keyPassphrase}}
+	if f.keyPassphraseRef != "" {
+		items = append(items, &widget.FormItem{Text: "Keyring", Widget: f.removePassphrase})
+	}
+	return append(items, &widget.FormItem{Text: "Remote host", Widget: f.remoteHost}, &widget.FormItem{Text: "Remote port", Widget: f.remotePort}, &widget.FormItem{Text: "Local port", Widget: f.localPort})
 }
 
 func (f *profileForm) keyPicker(d *dashboard) *fyne.Container {
@@ -85,27 +102,30 @@ func (d *dashboard) pickKeyFile(field *widget.Entry) {
 }
 
 func (d *dashboard) saveForm(form *profileForm, editing bool) {
-	entry, err := form.entry()
+	entry, passphrase, removePassphrase, err := form.submission()
 	if err != nil {
 		d.showError(err)
 		return
 	}
-	go d.persistForm(entry, editing, d.activity.start(activitySaveProfile))
+	go d.persistForm(entry, passphrase, removePassphrase, editing, d.activity.start(activitySaveProfile))
 }
 
-func (f *profileForm) entry() (configmanager.Entry, error) {
+func (f *profileForm) submission() (configmanager.Entry, string, bool, error) {
 	remotePort, err := strconv.Atoi(f.remotePort.Text)
 	if err != nil {
-		return configmanager.Entry{}, fmt.Errorf("invalid remote port: %w", err)
+		return configmanager.Entry{}, "", false, fmt.Errorf("invalid remote port: %w", err)
 	}
 	localPort, err := strconv.Atoi(f.localPort.Text)
 	if err != nil {
-		return configmanager.Entry{}, fmt.Errorf("invalid local port: %w", err)
+		return configmanager.Entry{}, "", false, fmt.Errorf("invalid local port: %w", err)
 	}
-	return configmanager.Entry{Name: f.name.Text, Description: f.description.Text, Server: f.server.Text, User: f.user.Text, KeyFile: f.keyFile.Text, RemoteHost: f.remoteHost.Text, RemotePort: remotePort, LocalPort: localPort}, nil
+	entry := configmanager.Entry{Name: f.name.Text, Description: f.description.Text, Server: f.server.Text, User: f.user.Text, KeyFile: f.keyFile.Text, KeyPassphraseRef: f.keyPassphraseRef, RemoteHost: f.remoteHost.Text, RemotePort: remotePort, LocalPort: localPort}
+	passphrase := f.keyPassphrase.Text
+	f.keyPassphrase.SetText("")
+	return entry, passphrase, f.removePassphrase.Checked, nil
 }
 
-func (d *dashboard) persistForm(entry configmanager.Entry, editing bool, finish func()) {
-	err := saveProfile(entry, editing)
+func (d *dashboard) persistForm(entry configmanager.Entry, passphrase string, removePassphrase, editing bool, finish func()) {
+	err := saveProfile(entry, passphrase, removePassphrase, editing)
 	fyne.Do(func() { finish(); d.finishAction("Profile saved", err) })
 }

@@ -32,9 +32,11 @@ type Profile struct {
 	Server      string
 	User        string
 	KeyFile     string
-	RemoteHost  string
-	RemotePort  int
-	LocalPort   int
+	// KeyPassphraseRef identifies a passphrase stored in the user's OS keyring.
+	KeyPassphraseRef string `json:",omitempty"`
+	RemoteHost       string
+	RemotePort       int
+	LocalPort        int
 }
 
 // Validate checks the required profile fields and TCP port bounds.

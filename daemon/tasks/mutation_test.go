@@ -81,6 +81,13 @@ func TestMutationJSONKeepsActivePortMessages(t *testing.T) {
 	}
 }
 
+func TestProfileRPCPreservesKeyPassphraseReference(t *testing.T) {
+	entry := profileFromRPC(&rpc.TunnelConfig{Name: "dev", KeyPassphraseRef: "opaque-reference"})
+	if got := profileToRPC(entry).GetKeyPassphraseRef(); got != "opaque-reference" {
+		t.Fatalf("keyring reference = %q", got)
+	}
+}
+
 type activeProfileManager struct {
 	tunnelmanager.TunnelManager
 	connections tunnelmanager.SSHConnections
