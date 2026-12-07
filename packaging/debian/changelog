@@ -1,9 +1,10 @@
-sshtm (1.7.0-1) unstable; urgency=medium
+sshtm (1.8.0-1) unstable; urgency=medium
 
-  * Add the Fyne desktop client and publish it as separate optional release bundles.
-  * Keep graphics dependencies out of the core CLI and daemon build.
+  * Add a comic-inspired desktop workflow with profile actions and tunnel metrics.
+  * Add one tray action that shows or hides the optional desktop UI.
+  * Keep the tray action label synchronized with the desktop window visibility.
 
- -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 10:11:17 +0530
+ -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 12:17:31 +0530
 
 sshtm (1.6.0-1) unstable; urgency=medium
 

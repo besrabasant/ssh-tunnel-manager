@@ -58,7 +58,10 @@ func (f *profileForm) items(d *dashboard) []*widget.FormItem {
 }
 
 func (f *profileForm) keyPicker(d *dashboard) *fyne.Container {
-	return container.NewBorder(nil, nil, nil, widget.NewButton("Browse…", func() { d.pickKeyFile(f.keyFile) }), f.keyFile)
+	browse := widget.NewButton("Browse…", func() { d.pickKeyFile(f.keyFile) })
+	browse.Importance = widget.HighImportance
+	button := container.NewGridWrap(fyne.NewSize(comicBrowseButtonWidth, comicButtonHeight), browse)
+	return container.NewBorder(nil, nil, nil, button, f.keyFile)
 }
 
 func (d *dashboard) pickKeyFile(field *widget.Entry) {

@@ -12,6 +12,7 @@ import (
 	"math"
 	"os"
 
+	"github.com/besrabasant/ssh-tunnel-manager/client/desktopctl"
 	"github.com/besrabasant/ssh-tunnel-manager/client/tui"
 	"github.com/gogpu/systray"
 )
@@ -35,8 +36,36 @@ func buildMenu(active []tui.Active, err error, refresh chan<- struct{}, indicato
 	addMenuStatus(menu, active, err)
 	menu.AddSeparator()
 	menu.Add("Refresh", func() { requestRefresh(refresh) })
+	menu.Add(desktopMenuLabel(), func() { toggleDesktopUI(indicator, refresh) })
 	menu.Add("Quit", func() { quitTray(indicator) })
 	return menu
+}
+
+// desktopMenuLabel selects the action based on the app's current visibility.
+func desktopMenuLabel() string {
+	visible, err := desktopctl.Visible()
+	if err == nil && visible {
+		return "Hide UI"
+	}
+	return "Show UI"
+}
+
+// toggleDesktopUI performs the action shown in the single tray menu entry.
+func toggleDesktopUI(indicator *systray.SystemTray, refresh chan<- struct{}) {
+	visible, err := desktopctl.Visible()
+	if err != nil || !visible {
+		err = desktopctl.ShowOrLaunch()
+	} else {
+		err = desktopctl.Send(desktopctl.ActionHide)
+	}
+	reportDesktopError(indicator, err)
+	requestRefresh(refresh)
+}
+
+func reportDesktopError(indicator *systray.SystemTray, err error) {
+	if err != nil {
+		indicator.SetTooltip(applicationTitle + ": " + err.Error())
+	}
 }
 
 func addMenuStatus(menu *systray.Menu, active []tui.Active, err error) {
