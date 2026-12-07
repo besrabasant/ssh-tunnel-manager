@@ -31,6 +31,7 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Fixed
 - Keep the tray's single desktop UI action label synchronized with the window visibility.
+- Upgrade `golang.org/x/image` to address the reported TIFF resource-exhaustion vulnerabilities.
 
 ## [1.7.0] - 2026-12-07
 
