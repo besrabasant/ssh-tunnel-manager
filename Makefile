@@ -29,6 +29,9 @@ download_deps:
 
 build: build_daemon build_client
 
+build_desktop:
+	$(GO_CMD) build -tags desktop $(LDFLAGS) -o sshtm-desktop ./cmd/sshtm-desktop
+
 # Build the server (current OS/arch)
 build_daemon:
 	$(GO_CMD) build $(LDFLAGS) -o sshtmd ./daemon
@@ -52,7 +55,7 @@ build_all: build_linux build_macos
 
 # Clean up generated files and binaries
 clean:
-	rm -f ./sshtmd ./sshtm
+	rm -f ./sshtmd ./sshtm ./sshtm-desktop
 	rm -rf $(PROTO_GEN_GO_DIR)/*
 
 # Help
@@ -62,6 +65,7 @@ help:
 	@echo "  make download_deps  Download Go module dependencies"
 	@echo "  make build_daemon  Build the gRPC daemon"
 	@echo "  make build_client  Build the gRPC client"
+	@echo "  make build_desktop Build the Fyne desktop client (requires native graphics development libraries)"
 	@echo "  make build_linux   Build Linux binaries (amd64)"
 	@echo "  make build_macos   Build macOS binaries (amd64 + arm64)"
 	@echo "  make build_all     Build Linux + macOS binaries"

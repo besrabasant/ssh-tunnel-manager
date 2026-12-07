@@ -2,15 +2,6 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.6.0] - 2026-12-07
-
-### Added
-- Show active tunnel counts, open streams, uptime, and traffic totals in the TUI dashboard.
-- Add a cross-platform system tray indicator for Linux and macOS with active tunnel status and traffic metrics.
-
-### Changed
-- Launch `sshtm tray` as a detached background process so the command returns to the shell; quit the indicator from its menu.
-
 ## [Unreleased]
 
 ### Added
@@ -27,6 +18,28 @@ All notable changes to this project will be documented in this file. The format 
 
 ### Removed
 -
+
+## [1.7.0] - 2026-12-07
+
+### Added
+- Add a Fyne desktop client for managing profiles, starting and stopping tunnels, and viewing active connection metrics.
+- Publish the desktop client as separate optional Linux amd64 and macOS amd64/arm64 release bundles.
+
+### Changed
+- Keep the desktop client behind an explicit build tag so normal CLI and daemon builds do not require graphics development libraries.
+
+### Fixed
+- Prevent overlapping desktop refresh requests and preserve the existing SSH fingerprint in host-key approval prompts.
+- Keep profile names fixed while editing and report profile and tunnel operation results accurately.
+
+## [1.6.0] - 2026-12-07
+
+### Added
+- Show active tunnel counts, open streams, uptime, and traffic totals in the TUI dashboard.
+- Add a cross-platform system tray indicator for Linux and macOS with active tunnel status and traffic metrics.
+
+### Changed
+- Launch `sshtm tray` as a detached background process so the command returns to the shell; quit the indicator from its menu.
 
 ## [1.5.1] - 2026-12-07
 
