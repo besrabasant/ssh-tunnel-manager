@@ -68,17 +68,18 @@ func (ResponseStatus) EnumDescriptor() ([]byte, []int) {
 }
 
 type TunnelConfig struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
-	Server        string                 `protobuf:"bytes,3,opt,name=server,proto3" json:"server,omitempty"`
-	User          string                 `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
-	KeyFile       string                 `protobuf:"bytes,5,opt,name=key_file,json=keyFile,proto3" json:"key_file,omitempty"`
-	RemoteHost    string                 `protobuf:"bytes,6,opt,name=remote_host,json=remoteHost,proto3" json:"remote_host,omitempty"`
-	RemotePort    int32                  `protobuf:"varint,7,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
-	LocalPort     int32                  `protobuf:"varint,8,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Name             string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Description      string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	Server           string                 `protobuf:"bytes,3,opt,name=server,proto3" json:"server,omitempty"`
+	User             string                 `protobuf:"bytes,4,opt,name=user,proto3" json:"user,omitempty"`
+	KeyFile          string                 `protobuf:"bytes,5,opt,name=key_file,json=keyFile,proto3" json:"key_file,omitempty"`
+	RemoteHost       string                 `protobuf:"bytes,6,opt,name=remote_host,json=remoteHost,proto3" json:"remote_host,omitempty"`
+	RemotePort       int32                  `protobuf:"varint,7,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
+	LocalPort        int32                  `protobuf:"varint,8,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	KeyPassphraseRef string                 `protobuf:"bytes,9,opt,name=key_passphrase_ref,json=keyPassphraseRef,proto3" json:"key_passphrase_ref,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *TunnelConfig) Reset() {
@@ -165,6 +166,13 @@ func (x *TunnelConfig) GetLocalPort() int32 {
 		return x.LocalPort
 	}
 	return 0
+}
+
+func (x *TunnelConfig) GetKeyPassphraseRef() string {
+	if x != nil {
+		return x.KeyPassphraseRef
+	}
+	return ""
 }
 
 type ListConfigurationsRequest struct {
@@ -1243,7 +1251,7 @@ var File_rpc_daemon_proto protoreflect.FileDescriptor
 
 const file_rpc_daemon_proto_rawDesc = "" +
 	"\n" +
-	"\x10rpc/daemon.proto\x12\x06daemon\"\xec\x01\n" +
+	"\x10rpc/daemon.proto\x12\x06daemon\"\x9a\x02\n" +
 	"\fTunnelConfig\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x16\n" +
@@ -1255,7 +1263,8 @@ const file_rpc_daemon_proto_rawDesc = "" +
 	"\vremote_port\x18\a \x01(\x05R\n" +
 	"remotePort\x12\x1d\n" +
 	"\n" +
-	"local_port\x18\b \x01(\x05R\tlocalPort\"B\n" +
+	"local_port\x18\b \x01(\x05R\tlocalPort\x12,\n" +
+	"\x12key_passphrase_ref\x18\t \x01(\tR\x10keyPassphraseRef\"B\n" +
 	"\x19ListConfigurationsRequest\x12%\n" +
 	"\x0esearch_pattern\x18\x01 \x01(\tR\rsearchPattern\"d\n" +
 	"\x1aListConfigurationsResponse\x12\x16\n" +

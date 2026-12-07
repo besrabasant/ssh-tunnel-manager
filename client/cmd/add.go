@@ -19,7 +19,7 @@ var AddConfigurationsCmd = &cobra.Command{
 	Long: "Add a configuration with a validated, keyboard-friendly terminal form.",
 	Args: cobra.NoArgs,
 	Run: func(cmd *cobra.Command, _ []string) {
-		entry, err := tui.PromptConfig(configmanager.Entry{}, false)
+		result, err := tui.PromptConfig(configmanager.Entry{}, false)
 		if errors.Is(err, huh.ErrUserAborted) {
 			return
 		}
@@ -27,11 +27,11 @@ var AddConfigurationsCmd = &cobra.Command{
 			printCommandError(cmd, err)
 			return
 		}
-		if err := tui.AddConfig("", entry); err != nil {
+		if err := tui.SaveConfigForm(result, false); err != nil {
 			printCommandError(cmd, err)
 			return
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Added configuration %q.\n", entry.Name)
+		fmt.Fprintf(cmd.OutOrStdout(), "Added configuration %q.\n", result.Entry.Name)
 	},
 }
 

@@ -1,4 +1,4 @@
-sshtm (1.8.1-1) unstable; urgency=medium
+sshtm (1.9.0-1) unstable; urgency=medium
 
   * Show progress feedback for desktop refresh, tunnel, profile, and host-trust actions.
   * Avoid spinner flicker during automatic background refreshes.

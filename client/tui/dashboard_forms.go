@@ -66,13 +66,13 @@ func (m *dashboardModel) finishForm(command tea.Cmd) (tea.Model, tea.Cmd) {
 	if m.form.State != huh.StateCompleted {
 		return m, command
 	}
-	entry, err := m.formValues.Entry(m.formInitial)
+	submission, err := m.formValues.Submission(m.formInitial)
 	if err != nil {
 		return m.failForm(command, err)
 	}
 	m.form, m.busy, m.statusErr = nil, true, false
 	m.status = "Saving configuration…"
-	return m, tea.Batch(command, saveConfigCmd(entry, m.formEditing))
+	return m, tea.Batch(command, saveConfigCmd(submission, m.formEditing))
 }
 
 // cancelForm closes the form without changing its saved profile.

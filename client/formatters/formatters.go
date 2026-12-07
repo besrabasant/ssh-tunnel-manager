@@ -128,6 +128,9 @@ func (f ConfigurationListFormatter) Format(response *rpc.ListConfigurationsRespo
 		writeConnectionProperty(&output, f.styles, "SSH server:", cfg.GetServer())
 		writeConnectionProperty(&output, f.styles, "User:", cfg.GetUser())
 		writeConnectionProperty(&output, f.styles, "Private key:", cfg.GetKeyFile())
+		if cfg.GetKeyPassphraseRef() != "" {
+			writeConnectionProperty(&output, f.styles, "Key passphrase:", "system keyring")
+		}
 	}
 	return output.String()
 }

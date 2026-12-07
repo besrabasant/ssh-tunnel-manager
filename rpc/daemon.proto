@@ -41,6 +41,7 @@ message TunnelConfig {
   string remote_host = 6;
   int32 remote_port = 7;
   int32 local_port = 8;
+  string key_passphrase_ref = 9;
 }
 
 enum ResponseStatus {

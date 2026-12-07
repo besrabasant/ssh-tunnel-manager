@@ -15,6 +15,7 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/credentials"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -65,7 +66,7 @@ func (m *tunnelManager) reconnectSSHClient(ctx context.Context, ci *ConnectionIn
 	if err != nil {
 		return err
 	}
-	clientConfig, err := newSSHClientConfig(ci.Config, ci.hostKeyPins)
+	clientConfig, err := newSSHClientConfig(ctx, ci.Config, ci.hostKeyPins, ci.passphrases)
 	if err != nil {
 		return err
 	}
@@ -85,14 +86,10 @@ func (m *tunnelManager) reconnectSSHClient(ctx context.Context, ci *ConnectionIn
 	return nil
 }
 
-func newSSHClientConfig(entry configmanager.Entry, hostKeyPins *hostKeyPinStore) (*ssh.ClientConfig, error) {
-	privateKey, err := readPrivateKeyFile(entry.KeyFile)
+func newSSHClientConfig(ctx context.Context, entry configmanager.Entry, hostKeyPins *hostKeyPinStore, passphrases credentials.PassphraseStore) (*ssh.ClientConfig, error) {
+	key, err := parsePrivateKey(ctx, entry, passphrases)
 	if err != nil {
 		return nil, err
-	}
-	key, err := ssh.ParsePrivateKey(privateKey)
-	if err != nil {
-		return nil, fmt.Errorf("couldn't parse private key %q: %w", entry.KeyFile, err)
 	}
 	server, err := ensureServerAddress(entry.Server)
 	if err != nil {
@@ -193,8 +190,8 @@ func probeSSHClient(client *ssh.Client) error {
 		return context.DeadlineExceeded
 	}
 }
-func connectSSH(ctx context.Context, entry configmanager.Entry, address string, hostKeyPins *hostKeyPinStore) (*ssh.Client, error) {
-	clientConfig, err := newSSHClientConfig(entry, hostKeyPins)
+func connectSSH(ctx context.Context, entry configmanager.Entry, address string, hostKeyPins *hostKeyPinStore, passphrases credentials.PassphraseStore) (*ssh.Client, error) {
+	clientConfig, err := newSSHClientConfig(ctx, entry, hostKeyPins, passphrases)
 	if err != nil {
 		return nil, err
 	}

@@ -23,7 +23,7 @@ var EditConfigurationsCmd = &cobra.Command{
 			printCommandError(cmd, err)
 			return
 		}
-		updated, err := tui.PromptConfig(entry, true)
+		result, err := tui.PromptConfig(entry, true)
 		if errors.Is(err, huh.ErrUserAborted) {
 			return
 		}
@@ -31,10 +31,10 @@ var EditConfigurationsCmd = &cobra.Command{
 			printCommandError(cmd, err)
 			return
 		}
-		if err := tui.UpdateConfig("", updated); err != nil {
+		if err := tui.SaveConfigForm(result, true); err != nil {
 			printCommandError(cmd, err)
 			return
 		}
-		fmt.Fprintf(cmd.OutOrStdout(), "Updated configuration %q.\n", updated.Name)
+		fmt.Fprintf(cmd.OutOrStdout(), "Updated configuration %q.\n", result.Entry.Name)
 	},
 }

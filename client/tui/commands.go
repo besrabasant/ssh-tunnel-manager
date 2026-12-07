@@ -9,7 +9,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
-	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
@@ -39,16 +38,13 @@ func refreshTickCmd() tea.Cmd {
 }
 
 // saveConfigCmd performs an add or edit through the existing daemon service.
-func saveConfigCmd(entry configmanager.Entry, editing bool) tea.Cmd {
-	return func() tea.Msg { return saveConfig(entry, editing) }
+func saveConfigCmd(submission ProfileFormResult, editing bool) tea.Cmd {
+	return func() tea.Msg { return saveConfig(submission, editing) }
 }
 
 // saveConfig selects the corresponding configuration mutation RPC.
-func saveConfig(entry configmanager.Entry, editing bool) actionFinishedMsg {
-	if editing {
-		return mutationResult(actionSave, "Configuration updated", UpdateConfig("", entry))
-	}
-	return mutationResult(actionSave, "Configuration added", AddConfig("", entry))
+func saveConfig(submission ProfileFormResult, editing bool) actionFinishedMsg {
+	return mutationResult(actionSave, "Configuration saved", SaveConfigForm(submission, editing))
 }
 
 // deleteConfigCmd removes a profile after its confirmation prompt.

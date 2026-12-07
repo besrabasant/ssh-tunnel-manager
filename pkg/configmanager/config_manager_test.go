@@ -82,6 +82,19 @@ func TestAddConfigurationDoesNotOverwriteExistingProfile(t *testing.T) {
 	}
 }
 
+func TestProfilePassphraseReferenceRoundTripsWithoutStoringSecret(t *testing.T) {
+	manager := NewManager(t.TempDir())
+	entry := validTestEntry("example.com")
+	entry.KeyPassphraseRef = "opaque-reference"
+	if err := manager.AddConfiguration(entry); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := manager.GetConfiguration(entry.Name)
+	if err != nil || loaded.KeyPassphraseRef != entry.KeyPassphraseRef {
+		t.Fatalf("loaded profile = %#v, err = %v", loaded, err)
+	}
+}
+
 // TestGetConfigurationRestrictsLegacyProfilePermissions secures direct profile reads.
 func TestGetConfigurationRestrictsLegacyProfilePermissions(t *testing.T) {
 	manager, path := makeLegacyProfile(t)

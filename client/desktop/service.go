@@ -29,28 +29,6 @@ type activeTunnel struct {
 	BytesReceived uint64
 }
 
-func loadProfiles() ([]configmanager.Entry, error) {
-	client, cleanup, ctx, cancel, err := daemonRequest(config.DashboardRequestTimeout)
-	if err != nil {
-		return nil, err
-	}
-	defer cleanup()
-	defer cancel()
-	response, err := client.ListConfigurationsJSON(ctx, &pb.ListConfigurationsJSONRequest{})
-	if err != nil {
-		return nil, fmt.Errorf("list profiles: %w", err)
-	}
-	return mapProfiles(response.GetConfigs()), nil
-}
-
-func mapProfiles(configs []*pb.TunnelConfig) []configmanager.Entry {
-	entries := make([]configmanager.Entry, 0, len(configs))
-	for _, item := range configs {
-		entries = append(entries, configmanager.Entry{Name: item.GetName(), Description: item.GetDescription(), Server: item.GetServer(), User: item.GetUser(), KeyFile: item.GetKeyFile(), RemoteHost: item.GetRemoteHost(), RemotePort: int(item.GetRemotePort()), LocalPort: int(item.GetLocalPort())})
-	}
-	return entries
-}
-
 func loadActive() ([]activeTunnel, error) {
 	client, cleanup, ctx, cancel, err := daemonRequest(config.DashboardRequestTimeout)
 	if err != nil {
@@ -71,60 +49,6 @@ func mapActive(tunnels []*pb.ActiveTunnel) []activeTunnel {
 		active = append(active, activeTunnel{Name: item.GetName(), LocalPort: int(item.GetLocalPort()), Connections: int(item.GetOpenConnections()), BytesSent: item.GetBytesSent(), BytesReceived: item.GetBytesReceived()})
 	}
 	return active
-}
-
-func saveProfile(entry configmanager.Entry, editing bool) error {
-	if err := entry.Validate(); err != nil {
-		return err
-	}
-	client, cleanup, ctx, cancel, err := daemonRequest(config.DashboardRequestTimeout)
-	if err != nil {
-		return err
-	}
-	defer cleanup()
-	defer cancel()
-	request := &pb.AddOrUpdateConfigurationRequest{Name: entry.Name, Data: profileMessage(entry)}
-	return mutateProfile(ctx, client, request, editing)
-}
-
-func profileMessage(entry configmanager.Entry) *pb.TunnelConfig {
-	return &pb.TunnelConfig{Name: entry.Name, Description: entry.Description, Server: entry.Server, User: entry.User, KeyFile: entry.KeyFile, RemoteHost: entry.RemoteHost, RemotePort: int32(entry.RemotePort), LocalPort: int32(entry.LocalPort)}
-}
-
-func mutateProfile(ctx context.Context, client pb.DaemonServiceClient, request *pb.AddOrUpdateConfigurationRequest, editing bool) error {
-	response, err := updateProfile(ctx, client, request, editing)
-	if err != nil {
-		return fmt.Errorf("save profile: %w", err)
-	}
-	return mutationError(response.GetMessage(), response.GetStatus())
-}
-
-func updateProfile(ctx context.Context, client pb.DaemonServiceClient, request *pb.AddOrUpdateConfigurationRequest, editing bool) (*pb.MutationResponse, error) {
-	if editing {
-		return client.UpdateConfigurationJSON(ctx, request)
-	}
-	return client.AddConfigurationJSON(ctx, request)
-}
-
-func mutationError(message string, status pb.ResponseStatus) error {
-	if status == pb.ResponseStatus_Error {
-		return errors.New(message)
-	}
-	return nil
-}
-
-func deleteProfile(name string) error {
-	client, cleanup, ctx, cancel, err := daemonRequest(config.DashboardRequestTimeout)
-	if err != nil {
-		return err
-	}
-	defer cleanup()
-	defer cancel()
-	response, err := client.DeleteConfigurationJSON(ctx, &pb.DeleteConfigurationRequest{Name: name})
-	if err != nil {
-		return fmt.Errorf("delete profile: %w", err)
-	}
-	return mutationError(response.GetMessage(), response.GetStatus())
 }
 
 func runTunnel(entry configmanager.Entry, active bool) error {

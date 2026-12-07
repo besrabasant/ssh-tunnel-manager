@@ -12,6 +12,7 @@ import (
 
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/credentials"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -29,6 +30,7 @@ type ConnectionInfo struct {
 	reconnectMu   sync.Mutex
 	closed        bool
 	hostKeyPins   *hostKeyPinStore
+	passphrases   credentials.PassphraseStore
 	startedAt     time.Time
 	bytesSent     atomic.Uint64
 	bytesReceived atomic.Uint64

@@ -110,6 +110,9 @@ func profileDetails(entry configmanager.Entry, tunnel Active) string {
 	rows := [][2]string{{"Status", state}, {"Description", entry.Description}, {"SSH server", entry.Server},
 		{"User", entry.User}, {"Key file", entry.KeyFile}, {"Forward from", net.JoinHostPort(config.DefaultLocalHost, strconv.Itoa(localPort))},
 		{"Forward to", net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))}}
+	if entry.KeyPassphraseRef != "" {
+		rows = append(rows, [2]string{"Key passphrase", "Stored in system keyring"})
+	}
 	if tunnel.LocalPort > domain.AutomaticLocalPort {
 		rows = append(rows, tunnelMetricsRows(tunnel)...)
 	}

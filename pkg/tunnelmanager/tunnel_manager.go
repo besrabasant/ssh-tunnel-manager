@@ -13,6 +13,7 @@ import (
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/credentials"
 )
 
 const (
@@ -29,6 +30,7 @@ type tunnelManager struct {
 	closed      bool
 	persistMu   sync.Mutex
 	hostKeyPins *hostKeyPinStore
+	passphrases credentials.PassphraseStore
 }
 
 // NewTunnelManager creates an empty tunnel manager.
@@ -38,7 +40,12 @@ func NewTunnelManager() TunnelManager {
 
 // NewTunnelManagerWithConfigDir creates a manager using the application's host-key pin store.
 func NewTunnelManagerWithConfigDir(configDir string) TunnelManager {
-	return &tunnelManager{Connections: make(SSHConnections), hostKeyPins: &hostKeyPinStore{configDir: configDir}}
+	return NewTunnelManagerWithConfigDirAndPassphraseStore(configDir, credentials.NewSystemPassphraseStore())
+}
+
+// NewTunnelManagerWithConfigDirAndPassphraseStore creates a manager with injected credential storage.
+func NewTunnelManagerWithConfigDirAndPassphraseStore(configDir string, store credentials.PassphraseStore) TunnelManager {
+	return &tunnelManager{Connections: make(SSHConnections), hostKeyPins: &hostKeyPinStore{configDir: configDir}, passphrases: store}
 }
 
 // CreateResultChannels returns request-local channels for one startup attempt.
@@ -108,7 +115,7 @@ func (m *tunnelManager) startTunnel(ctx context.Context, entry configmanager.Ent
 func (m *tunnelManager) establishTunnel(ctx context.Context, entry configmanager.Entry, sshServer, remoteAddress string, listener net.Listener, results chan<- string) error {
 	port := listener.Addr().(*net.TCPAddr).Port
 	localAddress := listener.Addr().String()
-	connection, setupCtx, cancelSetup, tunnelCtx := newTunnelConnection(ctx, entry, port, localAddress, remoteAddress, listener, m.hostKeyPins)
+	connection, setupCtx, cancelSetup, tunnelCtx := newTunnelConnection(ctx, entry, port, localAddress, remoteAddress, listener, m.hostKeyPins, m.passphrases)
 	if err := m.registerConnection(port, connection); err != nil {
 		connection.ClearConnection()
 		return err
@@ -125,16 +132,16 @@ func (m *tunnelManager) establishTunnel(ctx context.Context, entry configmanager
 	return nil
 }
 
-func newTunnelConnection(ctx context.Context, entry configmanager.Entry, port int, localAddress, remoteAddress string, listener net.Listener, hostKeyPins *hostKeyPinStore) (*ConnectionInfo, context.Context, context.CancelFunc, context.Context) {
+func newTunnelConnection(ctx context.Context, entry configmanager.Entry, port int, localAddress, remoteAddress string, listener net.Listener, hostKeyPins *hostKeyPinStore, passphrases credentials.PassphraseStore) (*ConnectionInfo, context.Context, context.CancelFunc, context.Context) {
 	setupCtx, cancelSetup := context.WithCancel(ctx)
 	tunnelCtx, cancelTunnel := context.WithCancel(context.Background())
-	connection := &ConnectionInfo{LocalPort: port, LocalAddr: localAddress, RemoteAddr: remoteAddress, Config: entry, Cancel: func() { cancelSetup(); cancelTunnel() }, hostKeyPins: hostKeyPins}
+	connection := &ConnectionInfo{LocalPort: port, LocalAddr: localAddress, RemoteAddr: remoteAddress, Config: entry, Cancel: func() { cancelSetup(); cancelTunnel() }, hostKeyPins: hostKeyPins, passphrases: passphrases}
 	connection.SetListener(listener)
 	return connection, setupCtx, cancelSetup, tunnelCtx
 }
 
 func connectTunnel(ctx context.Context, entry configmanager.Entry, server string, connection *ConnectionInfo) error {
-	client, err := connectSSH(ctx, entry, server, connection.hostKeyPins)
+	client, err := connectSSH(ctx, entry, server, connection.hostKeyPins, connection.passphrases)
 	if err != nil {
 		return err
 	}

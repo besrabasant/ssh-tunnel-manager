@@ -103,6 +103,9 @@ func writeConfigToOutput(out *strings.Builder, entry domain.Profile) {
 	out.WriteString(fmt.Sprintf("- SSH server:                  %s\n", entry.Server))
 	out.WriteString(fmt.Sprintf("- User:                        %s\n", entry.User))
 	out.WriteString(fmt.Sprintf("- Private key:                 %s", entry.KeyFile))
+	if entry.KeyPassphraseRef != "" {
+		out.WriteString("\n- Key passphrase:              system keyring")
+	}
 }
 
 func writeConfigToOutputLegacy(out *strings.Builder, entry domain.Profile) {
@@ -114,6 +117,9 @@ func writeConfigToOutputLegacy(out *strings.Builder, entry domain.Profile) {
   - Default Local Port:		%s`
 	nameAndDesc := utils.Bold(entry.Name)
 	remoteAddress := net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))
+	if entry.KeyPassphraseRef != "" {
+		template += "\n  - Key passphrase:              system keyring"
+	}
 	if strings.TrimSpace(entry.Description) != "" {
 		nameAndDesc += " " + "(" + entry.Description + ")"
 	}
