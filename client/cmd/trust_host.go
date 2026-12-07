@@ -5,7 +5,6 @@ package cmd
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
@@ -28,8 +27,5 @@ var TrustSSHHostCmd = &cobra.Command{
 }
 
 func configuredConfigDir() string {
-	if value := os.Getenv(config.ConfigDirFlagName); value != "" {
-		return value
-	}
-	return config.DefaultConfigDir
+	return config.ConfigDirectory()
 }

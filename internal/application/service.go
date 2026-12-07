@@ -25,6 +25,7 @@ type Service struct {
 	restoreCancel  context.CancelFunc
 	restorePending map[string]domain.ActiveTunnel
 	restoreWG      sync.WaitGroup
+	restoreSlots   chan struct{}
 	shutdown       bool
 }
 
@@ -37,5 +38,6 @@ func NewTunnelApplication(profiles ProfileRepository, runtime TunnelRuntime, sta
 		report:         report,
 		locks:          newProfileLocks(),
 		restorePending: make(map[string]domain.ActiveTunnel),
+		restoreSlots:   make(chan struct{}, restoreAttemptConcurrency),
 	}
 }

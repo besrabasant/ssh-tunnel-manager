@@ -24,6 +24,11 @@ const sha256FingerprintPrefix = "SHA256:"
 
 // TrustSSHHost saves an offered key only when its fingerprint was independently verified.
 func TrustSSHHost(configDir, address, fingerprint string) error {
+	return TrustSSHHostContext(context.Background(), configDir, address, fingerprint)
+}
+
+// TrustSSHHostContext enrolls a verified key while honoring the caller's cancellation.
+func TrustSSHHostContext(ctx context.Context, configDir, address, fingerprint string) error {
 	canonical, err := ensureServerAddress(address)
 	if err != nil {
 		return err
@@ -31,15 +36,18 @@ func TrustSSHHost(configDir, address, fingerprint string) error {
 	if err := validateHostFingerprint(fingerprint); err != nil {
 		return err
 	}
-	key, err := scanForFingerprint(canonical, fingerprint)
+	key, err := scanForFingerprint(ctx, canonical, fingerprint)
 	if err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
 		return err
 	}
 	pin := hostKeyPin{Address: canonical, KeyType: key.Type(), Fingerprint: fingerprint}
 	return (&hostKeyPinStore{configDir: configDir}).save(pin)
 }
 
-func scanForFingerprint(address, fingerprint string) (ssh.PublicKey, error) {
+func scanForFingerprint(ctx context.Context, address, fingerprint string) (ssh.PublicKey, error) {
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
 		return nil, err
@@ -47,15 +55,18 @@ func scanForFingerprint(address, fingerprint string) (ssh.PublicKey, error) {
 	if strings.HasPrefix(host, "-") {
 		return nil, fmt.Errorf("invalid SSH host %q", host)
 	}
-	output, err := scanHostKeys(host, port)
+	output, err := scanHostKeys(ctx, host, port)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return nil, ctxErr
+	}
 	if err != nil && len(output) == 0 {
 		return nil, fmt.Errorf("scan SSH host keys for %q: %w", address, err)
 	}
 	return findScannedFingerprint(address, fingerprint, output)
 }
 
-func scanHostKeys(host, port string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), hostKeyScanTimeout)
+func scanHostKeys(parent context.Context, host, port string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(parent, hostKeyScanTimeout)
 	defer cancel()
 	seconds := strconv.Itoa(int(hostKeyScanTimeout / time.Second))
 	return exec.CommandContext(ctx, "ssh-keyscan", "-T", seconds, "-p", port, host).Output()

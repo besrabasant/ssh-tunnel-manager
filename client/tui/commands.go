@@ -10,6 +10,7 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
 // loadDataCmd requests saved configurations and running tunnels asynchronously.
@@ -70,6 +71,11 @@ func runTunnel(name string, localPort int, active bool) actionFinishedMsg {
 		localPort = domain.UseSavedLocalPort
 	}
 	message, err := StartTunnel(name, localPort)
+	if err != nil {
+		if challenge, ok := rpc.HostKeyTrustChallengeFromError(err); ok {
+			return actionFinishedMsg{kind: actionTunnel, hostTrust: &hostTrustRequest{configName: name, localPort: localPort, challenge: challenge}}
+		}
+	}
 	return tunnelResult(name, message, err)
 }
 

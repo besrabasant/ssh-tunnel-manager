@@ -48,7 +48,9 @@ var (
 // View renders either the embedded form or the searchable dashboard.
 func (m *dashboardModel) View() tea.View {
 	content := m.dashboardView()
-	if m.form != nil {
+	if m.pendingTrust != nil {
+		content = hostTrustPromptView(m.pendingTrust.challenge)
+	} else if m.form != nil {
 		content = m.formView()
 		if m.pickerOpen {
 			content = keyFilePickerView(m.picker)

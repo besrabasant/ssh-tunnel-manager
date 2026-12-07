@@ -17,6 +17,8 @@ func main() {
 	cmd.SshtmCmd.AddCommand(cmd.ListActiveSshTunnels)
 	cmd.SshtmCmd.AddCommand(cmd.KillSshTunnelCmd)
 	cmd.SshtmCmd.AddCommand(cmd.TrustSSHHostCmd)
+	cmd.SshtmCmd.AddCommand(cmd.ListTrustedSSHHostsCmd)
+	cmd.SshtmCmd.AddCommand(cmd.RevokeTrustedSSHHostCmd)
 	cmd.SshtmCmd.AddCommand(cmd.HelpCmd)
 	cmd.SshtmCmd.Long = cmd.HelpCmd.Long
 

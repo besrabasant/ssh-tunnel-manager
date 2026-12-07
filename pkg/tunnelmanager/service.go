@@ -19,12 +19,21 @@ type tunnelService struct {
 
 // NewTunnelService preserves the legacy Go API while delegating all use cases to the application layer.
 func NewTunnelService(manager TunnelManager, configs configmanager.ConfigManager, configDir string) TunnelService {
-	state, err := NewActiveTunnelFileStore(configDir)
+	service, err := NewTunnelServiceWithError(manager, configs, configDir)
 	if err != nil {
 		panic(err)
 	}
+	return service
+}
+
+// NewTunnelServiceWithError creates the compatibility service and returns state-store setup errors.
+func NewTunnelServiceWithError(manager TunnelManager, configs configmanager.ConfigManager, configDir string) (TunnelService, error) {
+	state, err := NewActiveTunnelFileStore(configDir)
+	if err != nil {
+		return nil, err
+	}
 	app := application.NewTunnelApplication(configmanager.NewProfileRepository(configs), NewTunnelRuntime(manager), state, nil)
-	return &tunnelService{manager: manager, app: app}
+	return &tunnelService{manager: manager, app: app}, nil
 }
 
 func (s *tunnelService) StartTunnel(ctx context.Context, name string, port int32) (string, error) {

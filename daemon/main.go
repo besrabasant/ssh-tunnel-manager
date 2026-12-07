@@ -89,10 +89,7 @@ func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication,
 }
 
 func configuredConfigDir() string {
-	if value := os.Getenv(config.ConfigDirFlagName); value != "" {
-		return value
-	}
-	return config.DefaultConfigDir
+	return config.ConfigDirectory()
 }
 
 // stopOnSignal persists active tunnels and gracefully stops the gRPC server.

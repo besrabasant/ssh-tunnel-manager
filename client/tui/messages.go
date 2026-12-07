@@ -3,7 +3,10 @@
 
 package tui
 
-import "github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+import (
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
+	"github.com/besrabasant/ssh-tunnel-manager/rpc"
+)
 
 // dataLoadedMsg carries a daemon snapshot into the dashboard update loop.
 type dataLoadedMsg struct {
@@ -23,9 +26,16 @@ const (
 
 // actionFinishedMsg reports the result of an asynchronous daemon operation.
 type actionFinishedMsg struct {
-	kind    actionKind
-	message string
-	err     error
+	kind      actionKind
+	message   string
+	err       error
+	hostTrust *hostTrustRequest
+}
+
+type hostTrustRequest struct {
+	configName string
+	localPort  int
+	challenge  rpc.HostKeyTrustChallenge
 }
 
 // refreshTickMsg schedules another daemon state refresh.

@@ -12,7 +12,12 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 )
 
-const restoreRetryInterval = 10 * time.Second
+const (
+	restoreRetryInterval      = 10 * time.Second
+	restoreMaximumRetryDelay  = 2 * time.Minute
+	restoreRetryDelayMultiple = 2
+	restoreAttemptConcurrency = 4
+)
 
 // RestoreTunnels retries saved tunnels until they start or the service shuts down.
 func (s *Service) RestoreTunnels(ctx context.Context) error {
@@ -69,16 +74,35 @@ func (s *Service) startRestoreWorkers(ctx context.Context) {
 func (s *Service) restoreTunnel(ctx context.Context, tunnel domain.ActiveTunnel) {
 	defer s.restoreWG.Done()
 	reported := false
+	delay := restoreRetryInterval
 	for {
-		err := s.restoreAttempt(ctx, tunnel)
+		err := s.restoreAttemptWithSlot(ctx, tunnel)
 		if err == nil || ctx.Err() != nil {
 			return
 		}
 		reported = s.reportRestoreFailure(tunnel.ConfigName, err, reported)
-		if !waitForRestoreRetry(ctx) {
+		if !waitForRestoreRetry(ctx, delay) {
 			return
 		}
+		delay = nextRestoreRetryDelay(delay)
 	}
+}
+
+func (s *Service) restoreAttemptWithSlot(ctx context.Context, tunnel domain.ActiveTunnel) error {
+	select {
+	case s.restoreSlots <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-s.restoreSlots }()
+	return s.restoreAttempt(ctx, tunnel)
+}
+
+func nextRestoreRetryDelay(delay time.Duration) time.Duration {
+	if delay >= restoreMaximumRetryDelay/time.Duration(restoreRetryDelayMultiple) {
+		return restoreMaximumRetryDelay
+	}
+	return delay * time.Duration(restoreRetryDelayMultiple)
 }
 
 func (s *Service) restoreAttempt(ctx context.Context, tunnel domain.ActiveTunnel) error {
@@ -120,8 +144,8 @@ func (s *Service) reportRestoreFailure(name string, err error, reported bool) bo
 	return true
 }
 
-func waitForRestoreRetry(ctx context.Context) bool {
-	timer := time.NewTimer(restoreRetryInterval)
+func waitForRestoreRetry(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
 	defer timer.Stop()
 	select {
 	case <-timer.C:

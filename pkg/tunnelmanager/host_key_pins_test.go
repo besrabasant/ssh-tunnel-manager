@@ -41,6 +41,14 @@ func TestHostKeyPinStoreReportsFingerprintForFirstTrust(t *testing.T) {
 	}
 }
 
+// TestUntrustedHostKeyErrorSupportsSentinelClassification preserves typed trust failures.
+func TestUntrustedHostKeyErrorSupportsSentinelClassification(t *testing.T) {
+	err := &UntrustedHostKeyError{}
+	if !errors.Is(err, ErrSSHHostKeyUntrusted) {
+		t.Fatalf("host key error = %v, want sentinel match", err)
+	}
+}
+
 // TestHostKeyAlgorithmsSelectsThePinnedEd25519Type permits an existing trusted key over other algorithms.
 func TestHostKeyAlgorithmsSelectsThePinnedEd25519Type(t *testing.T) {
 	algorithms := hostKeyAlgorithms(ssh.KeyAlgoED25519)

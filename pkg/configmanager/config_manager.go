@@ -48,6 +48,7 @@ type manager struct {
 	dir string
 }
 
+// NewManager is retained for compatibility; new callers should use NewManagerWithError.
 func NewManager(dir string) ConfigManager {
 	manager, err := NewManagerWithError(dir)
 	if err != nil {
