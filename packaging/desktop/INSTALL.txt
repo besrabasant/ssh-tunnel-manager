@@ -5,7 +5,7 @@ include or replace sshtm or sshtmd. Install the core SSH Tunnel Manager package
 and start its daemon before launching the desktop client.
 
 Linux: extract the archive, then copy sshtm-desktop to a directory on PATH,
-such as ~/.local/bin. The host needs Fyne's OpenGL and X11 runtime libraries.
+such as ~/.local/bin. The host needs OpenGL and X11 or Wayland runtime libraries.
 
 macOS: extract the archive and run sshtm-desktop. The binary is unsigned; macOS
 may require the user to approve the downloaded application before it opens.
