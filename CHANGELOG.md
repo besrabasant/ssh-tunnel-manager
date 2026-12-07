@@ -19,6 +19,14 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.7] - 2026-12-07
+
+### Changed
+- Prompt for explicit approval of an untrusted SSH host key when starting a tunnel from an interactive terminal.
+
+### Fixed
+- Pin only the displayed SHA-256 fingerprint and retry the tunnel once after approval; non-interactive starts never prompt or trust keys automatically.
+
 ## [1.4.6] - 2026-12-07
 
 ### Changed

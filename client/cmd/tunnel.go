@@ -1,80 +1,67 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package cmd
 
 import (
-	"context"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/besrabasant/ssh-tunnel-manager/client/formatters"
 	"github.com/besrabasant/ssh-tunnel-manager/client/lib"
-	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 	"github.com/spf13/cobra"
 )
 
+const maximumTunnelCommandArguments = 2
+
+// StartSshTunnelCmd starts a saved SSH tunnel from the command line.
 var StartSshTunnelCmd = &cobra.Command{
-	Use:     "tunnel <configuration name> [local port]",
-	Aliases: []string{"t"},
-	Short:   "Start an SSH tunnel using a saved configuration, optionally specifying a local port.",
+	Use:           "tunnel <configuration name> [local port]",
+	Aliases:       []string{"t"},
+	Short:         "Start an SSH tunnel using a saved configuration, optionally specifying a local port.",
+	SilenceErrors: true,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return fmt.Errorf("configuration name is required")
+		}
+		localPort := requestedLocalPort(args)
+		c, cleanup, err := lib.CreateDaemonServiceClient()
+		if err != nil {
+			return err
+		}
+		defer cleanup()
+		request := &pb.StartTunnelRequest{ConfigName: args[0], LocalPort: int32(localPort)}
+		response, err := startTunnelWithHostTrust(cmd, c, request)
+		if err != nil {
+			return fmt.Errorf("could not execute command: %w", err)
+		}
+		output := cmd.OutOrStdout()
+		_, err = fmt.Fprint(output, formatters.NewOperationFormatter(output).Format(formatters.OperationFromStart(response)))
+		return err
+	},
+	Args: cobra.MaximumNArgs(maximumTunnelCommandArguments),
 	Long: `
 Start an SSH tunnel using a predefined configuration, with the option to specify a local port for forwarding.
 
-This command initiates an SSH tunnel based on a saved configuration you specify by name. It's designed to forward connections from a local port on your machine to a remote destination defined in the configuration. If you do not specify a local port, the system will automatically allocate a random port for forwarding.
-
-When specifying a local port, ensure it is not in use to avoid binding errors. The command provides a seamless way to establish secure SSH connections for various purposes like secure remote access or port forwarding for services.
+When a server's key is not trusted, an interactive terminal asks you to verify the displayed SHA-256 fingerprint with the server administrator. Only an explicit yes pins that exact key and retries the connection. Non-interactive use never prompts or trusts a key automatically.
 
 Usage:
-- sshtm tunnel my_configuration: Starts a tunnel using the my_configuration setup. The tunnel will use the local port saved with the configuration if not specified.
-- sshtm tunnel my_configuration 8080: Starts a tunnel using the my_configuration setup with local port 8080 explicitly defined for forwarding.
+- sshtm tunnel my_configuration
+- sshtm tunnel my_configuration 8080
 - sshtm t my_configuration
-- sshtm t my_configuration 8080
 `,
-	Args:          cobra.MinimumNArgs(0),
-	SilenceErrors: true,
-	Run: func(cmd *cobra.Command, args []string) {
-		configName := ""
-		localPortStr := ""
+}
 
-		var localPort int
-
-		if len(args) == 0 {
-			fmt.Println("\n<configuration name> needed but not provided")
-			return
-		}
-
-		if len(args) > 0 {
-			configName = args[0]
-		}
-
-		if len(args) > 1 {
-			localPortStr = args[1]
-		}
-
-		// Parse given port
-		localPortInt, err := strconv.Atoi(localPortStr)
-		if err != nil {
-			localPortInt = domain.UseSavedLocalPort
-		}
-		localPort = localPortInt
-
-		c, cleanup, err := lib.CreateDaemonServiceClient()
-		if err != nil {
-			fmt.Printf("%v\n", err)
-			return
-		}
-		defer cleanup()
-
-		ctx, cancel := context.WithTimeout(context.Background(), config.TunnelOperationTimeout)
-		defer cancel()
-
-		r, err := c.StartTunnel(ctx, &pb.StartTunnelRequest{ConfigName: configName, LocalPort: int32(localPort)})
-		if err != nil {
-			fmt.Printf("could not execute command: %v", err)
-			return
-		}
-
-		fmt.Print(formatters.NewOperationFormatter(os.Stdout).Format(formatters.OperationFromStart(r)))
-	},
+// requestedLocalPort parses an override or uses the profile's saved port.
+func requestedLocalPort(args []string) int {
+	if len(args) < 2 {
+		return domain.UseSavedLocalPort
+	}
+	port, err := strconv.Atoi(args[1])
+	if err != nil {
+		return domain.UseSavedLocalPort
+	}
+	return port
 }
