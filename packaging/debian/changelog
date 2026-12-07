@@ -1,3 +1,10 @@
+sshtm (1.4.7-1) unstable; urgency=medium
+
+  * Prompt for explicit host-key approval during interactive tunnel starts.
+  * Pin only the confirmed fingerprint and retry once; keep non-interactive use fail-closed.
+
+ -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 07:42:05 +0530
+
 sshtm (1.4.6-1) unstable; urgency=medium
 
   * Verify SSH servers using explicit application-managed fingerprint pins.
