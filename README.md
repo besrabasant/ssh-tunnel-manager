@@ -2,7 +2,7 @@
 
 SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starting, listing, and stopping SSH local port-forwarding tunnels. It is useful when you frequently connect to the same private services through SSH and want reusable tunnel profiles instead of typing long `ssh -L` commands.
 
-Current version: **v1.4.7**
+Current version: **v1.4.8**
 
 ## What it does
 
@@ -29,7 +29,7 @@ SSH Tunnel Manager keeps its own private host-key pins and does not read `~/.ssh
 sshtm trust-host 160.30.146.244 SHA256:BASE64_FINGERPRINT
 ```
 
-The command only stores a fingerprint that the server currently offers. When you start a tunnel from an interactive terminal, SSH Tunnel Manager asks you to verify an untrusted fingerprint and type `yes` before it pins that exact key and retries once. Non-interactive starts never prompt or trust keys automatically. Existing servers must be explicitly approved before their tunnels can connect.
+The command only stores a fingerprint that the server currently offers. When you start a tunnel from an interactive terminal, SSH Tunnel Manager asks you to verify an untrusted fingerprint and respond to a `[Y/n]` prompt before it pins that exact key and retries once. `Y` or Enter approves; `n` declines. Non-interactive starts never prompt or trust keys automatically. Existing servers must be explicitly approved before their tunnels can connect.
 
 ## Requirements
 
@@ -85,7 +85,7 @@ Build a Debian package using the files in `packaging/debian`:
 ```sh
 cd packaging/debian
 dpkg-buildpackage -us -uc
-sudo dpkg -i ../sshtm_1.4.7-1_amd64.deb
+sudo dpkg -i ../sshtm_1.4.8-1_amd64.deb
 ```
 
 ## Uninstallation
@@ -232,7 +232,7 @@ make build_all     # linux + macos
 You can pass an explicit version into builds:
 
 ```sh
-make VERSION=1.4.7 build_all
+make VERSION=1.4.8 build_all
 ```
 
 ### Run tests

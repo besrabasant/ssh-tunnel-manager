@@ -28,8 +28,9 @@ const (
 	presentedKeyMarker = `": presented `
 	// fingerprintDelimiters terminate the displayed fingerprint in daemon errors.
 	fingerprintDelimiters = "; ,"
-	// trustAnswer requires an explicit affirmative response before pinning.
-	trustAnswer  = "yes"
+	// trustDefaultAnswer is the affirmative response used by the Y/n prompt.
+	trustDefaultAnswer = "y"
+	// sha256Prefix identifies SHA-256 SSH host-key fingerprints.
 	sha256Prefix = "SHA256:"
 )
 
@@ -101,7 +102,7 @@ func validPresentedFingerprint(fingerprint string) bool {
 	return strings.HasPrefix(fingerprint, sha256Prefix) && err == nil && len(decoded) == sha256.Size
 }
 
-// confirmHostTrust displays the identity and requires an explicit yes response.
+// confirmHostTrust displays the identity and reads the Y/n approval response.
 func confirmHostTrust(cmd *cobra.Command, address, fingerprint string) error {
 	if err := showHostTrustPrompt(cmd.ErrOrStderr(), address, fingerprint); err != nil {
 		return err
@@ -110,15 +111,21 @@ func confirmHostTrust(cmd *cobra.Command, address, fingerprint string) error {
 	if err != nil {
 		return fmt.Errorf("read host trust confirmation: %w", err)
 	}
-	if !strings.EqualFold(strings.TrimSpace(answer), trustAnswer) {
+	if !trustAnswerApproved(answer) {
 		return fmt.Errorf("%w for %s", ErrHostTrustDeclined, address)
 	}
 	return nil
 }
 
+// trustAnswerApproved applies the Y/n prompt's default affirmative response.
+func trustAnswerApproved(answer string) bool {
+	answer = strings.TrimSpace(answer)
+	return answer == "" || strings.EqualFold(answer, trustDefaultAnswer)
+}
+
 // showHostTrustPrompt explains the verification requirement before asking for approval.
 func showHostTrustPrompt(output io.Writer, address, fingerprint string) error {
-	_, err := fmt.Fprintf(output, "SSH server %s is presenting untrusted key %s. Verify this fingerprint with the server administrator before trusting it.\nTrust this exact key and retry? Type yes to continue: ", address, fingerprint)
+	_, err := fmt.Fprintf(output, "SSH server %s is presenting untrusted key %s. Verify this fingerprint with the server administrator before trusting it.\nTrust this exact key and retry? [Y/n]: ", address, fingerprint)
 	return err
 }
 
