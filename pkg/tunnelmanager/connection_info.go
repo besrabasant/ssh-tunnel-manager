@@ -7,25 +7,32 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"sync/atomic"
+	"time"
 
+	"github.com/besrabasant/ssh-tunnel-manager/internal/domain"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"golang.org/x/crypto/ssh"
 )
 
 // SSH Connection info
 type ConnectionInfo struct {
-	Client      *ssh.Client         // Pointer to an ssh.Client which manages the SSH connection
-	Listener    net.Listener        // Network listener for the local side of the SSH tunnel
-	LocalAddr   string              // Local address where the tunnel's listener is bound
-	RemoteAddr  string              // Remote address to which the tunnel connects
-	LocalPort   int                 // Bound local TCP port used as the manager key
-	Connections []net.Conn          // Slice of net.Conn representing active connections over this tunnel
-	Config      configmanager.Entry // Configuration entry, assuming this is a struct from the 'configmanager' package
-	Cancel      func()              // Function to call to cleanly shutdown or cancel the tunnel/connection
-	stateMu     sync.RWMutex
-	reconnectMu sync.Mutex
-	closed      bool
-	hostKeyPins *hostKeyPinStore
+	Client        *ssh.Client         // Pointer to an ssh.Client which manages the SSH connection
+	Listener      net.Listener        // Network listener for the local side of the SSH tunnel
+	LocalAddr     string              // Local address where the tunnel's listener is bound
+	RemoteAddr    string              // Remote address to which the tunnel connects
+	LocalPort     int                 // Bound local TCP port used as the manager key
+	Connections   []net.Conn          // Slice of net.Conn representing active connections over this tunnel
+	Config        configmanager.Entry // Configuration entry, assuming this is a struct from the 'configmanager' package
+	Cancel        func()              // Function to call to cleanly shutdown or cancel the tunnel/connection
+	stateMu       sync.RWMutex
+	reconnectMu   sync.Mutex
+	closed        bool
+	hostKeyPins   *hostKeyPinStore
+	startedAt     time.Time
+	bytesSent     atomic.Uint64
+	bytesReceived atomic.Uint64
+	metrics       domain.TunnelMetrics
 }
 
 func (c *ConnectionInfo) getClient() *ssh.Client {
@@ -98,8 +105,19 @@ func (c *ConnectionInfo) SetClientAndListener(client *ssh.Client, listener net.L
 	}
 	c.Client = client
 	c.Listener = listener
+	c.startedAt = time.Now()
 	c.stateMu.Unlock()
 	return true
+}
+
+// metricsSnapshot returns live counts and byte totals without exposing mutable state.
+func (c *ConnectionInfo) metricsSnapshot() domain.TunnelMetrics {
+	c.stateMu.RLock()
+	defer c.stateMu.RUnlock()
+	return domain.TunnelMetrics{
+		OpenConnections: len(c.Connections), BytesSent: c.bytesSent.Load(),
+		BytesReceived: c.bytesReceived.Load(), StartedAt: c.startedAt,
+	}
 }
 
 func (c *ConnectionInfo) StopClient() {

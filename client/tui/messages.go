@@ -11,7 +11,7 @@ import (
 // dataLoadedMsg carries a daemon snapshot into the dashboard update loop.
 type dataLoadedMsg struct {
 	configs []configmanager.Entry
-	active  map[string]int
+	active  map[string]Active
 	err     error
 }
 

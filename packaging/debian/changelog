@@ -1,8 +1,10 @@
-sshtm (1.5.1-1) unstable; urgency=medium
+sshtm (1.6.0-1) unstable; urgency=medium
 
-  * Render running tunnels in green in the Bubble Tea dashboard.
+  * Show active tunnel metrics in the Bubble Tea dashboard.
+  * Add a Linux and macOS tray indicator with live tunnel and traffic status.
+  * Launch the tray indicator in the background so the CLI returns immediately.
 
- -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 08:27:30 +0530
+ -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 08:59:23 +0530
 
 sshtm (1.5.0-1) unstable; urgency=medium
 

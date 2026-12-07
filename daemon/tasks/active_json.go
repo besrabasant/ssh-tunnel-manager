@@ -14,13 +14,7 @@ func ListActiveTunnelsJSONTask(ctx context.Context, _ *pb.ListActiveTunnelsJSONR
 	}
 	resp := &pb.ListActiveTunnelsJSONResponse{Tunnels: make([]*pb.ActiveTunnel, 0, len(tunnels))}
 	for _, tunnel := range tunnels {
-		resp.Tunnels = append(resp.Tunnels, &pb.ActiveTunnel{
-			Name:       tunnel.ConfigName,
-			LocalPort:  int32(tunnel.LocalPort),
-			RemoteAddr: tunnel.RemoteAddr,
-			LocalAddr:  tunnel.LocalAddr,
-			Server:     tunnel.Server,
-		})
+		resp.Tunnels = append(resp.Tunnels, activeTunnelProto(tunnel))
 	}
 	return resp, nil
 }

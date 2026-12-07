@@ -10,6 +10,7 @@ import (
 	"log"
 	"net"
 	"os"
+	"sync/atomic"
 )
 
 // tunnelCopyResultCapacity permits both forwarding goroutines to report completion.
@@ -27,22 +28,37 @@ func readPrivateKeyFile(file string) ([]byte, error) {
 // runTunnel runs a tunnel between two connections; as soon as one connection
 // reaches EOF or reports an error, both connections are closed and this
 // function returns.
-func runTunnel(local, remote net.Conn) {
+func runTunnel(local, remote net.Conn, connection *ConnectionInfo) {
 	// Clean up
 	defer local.Close()
 	defer remote.Close()
 
 	done := make(chan struct{}, tunnelCopyResultCapacity)
 	go func() {
-		io.Copy(local, remote)
+		_, _ = io.Copy(trafficWriter{target: local, total: &connection.bytesReceived}, remote)
 		done <- struct{}{}
 	}()
 
 	go func() {
-		io.Copy(remote, local)
+		_, _ = io.Copy(trafficWriter{target: remote, total: &connection.bytesSent}, local)
 		done <- struct{}{}
 	}()
 
 	<-done
 	log.Printf("Connection closed: %s", local.RemoteAddr())
+}
+
+// trafficWriter counts bytes only after the destination accepts them.
+type trafficWriter struct {
+	target io.Writer
+	total  *atomic.Uint64
+}
+
+// Write forwards bytes and adds the successfully written count to the session total.
+func (w trafficWriter) Write(buffer []byte) (int, error) {
+	written, err := w.target.Write(buffer)
+	if written > 0 {
+		w.total.Add(uint64(written))
+	}
+	return written, err
 }

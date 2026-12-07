@@ -31,8 +31,8 @@ const (
 	listWidthPercent    = 38
 	listMinimumHeight   = 4
 	panelWidthPadding   = 4
-	stackedHeightOffset = 8
-	wideHeightOffset    = 6
+	stackedHeightOffset = 9
+	wideHeightOffset    = 7
 	percentBase         = 100
 )
 
@@ -65,7 +65,8 @@ func (m *dashboardModel) View() tea.View {
 // dashboardView composes the configuration list, details, status, and key help.
 func (m *dashboardModel) dashboardView() string {
 	body := m.dashboardPanes()
-	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render("SSH Tunnel Manager"), body, m.footerView())
+	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render("SSH Tunnel Manager"),
+		statusStyle.Render(dashboardMetricsSummary(m.active)), body, m.footerView())
 }
 
 // dashboardPanes adapts the dashboard to side-by-side or stacked terminal sizes.
@@ -100,15 +101,18 @@ func (m *dashboardModel) detailsView() string {
 }
 
 // profileDetails formats a profile without exposing private key contents.
-func profileDetails(entry configmanager.Entry, activePort int) string {
+func profileDetails(entry configmanager.Entry, tunnel Active) string {
 	localPort := entry.LocalPort
 	state := "Stopped"
-	if activePort > domain.AutomaticLocalPort {
-		localPort, state = activePort, "Running"
+	if tunnel.LocalPort > domain.AutomaticLocalPort {
+		localPort, state = tunnel.LocalPort, "Running"
 	}
 	rows := [][2]string{{"Status", state}, {"Description", entry.Description}, {"SSH server", entry.Server},
 		{"User", entry.User}, {"Key file", entry.KeyFile}, {"Forward from", net.JoinHostPort(config.DefaultLocalHost, strconv.Itoa(localPort))},
 		{"Forward to", net.JoinHostPort(strings.Trim(entry.RemoteHost, "[]"), strconv.Itoa(entry.RemotePort))}}
+	if tunnel.LocalPort > domain.AutomaticLocalPort {
+		rows = append(rows, tunnelMetricsRows(tunnel)...)
+	}
 	return renderRows(rows)
 }
 

@@ -45,6 +45,7 @@ func activeTunnelValues(connections SSHConnections) []domain.ActiveTunnel {
 			RemoteAddr: connection.RemoteAddr,
 			Server:     connection.Config.Server,
 			User:       connection.Config.User,
+			Metrics:    connection.metrics,
 		})
 	}
 	return active
