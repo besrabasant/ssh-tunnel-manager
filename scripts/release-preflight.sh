@@ -23,6 +23,8 @@ grep -Fq "make VERSION=$version build_all" README.md
 grep -Fq "## [$version]" CHANGELOG.md
 grep -Fq "pkgver=$version" packaging/arch/PKGBUILD
 grep -Fq "pkgver = $version" packaging/arch/.SRCINFO
+grep -Fq "pkgver=$version" packaging/arch-desktop/PKGBUILD
+grep -Fq "pkgver = $version" packaging/arch-desktop/.SRCINFO
 grep -Fq "sshtm ($version-1)" packaging/debian/changelog
 echo "Release metadata matches $version."
 

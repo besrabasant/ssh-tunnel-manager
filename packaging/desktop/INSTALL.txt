@@ -4,8 +4,11 @@ This archive contains only the sshtm-desktop graphical client. It does not
 include or replace sshtm or sshtmd. Install the core SSH Tunnel Manager package
 and start its daemon before launching the desktop client.
 
-Linux: extract the archive, then copy sshtm-desktop to a directory on PATH,
-such as ~/.local/bin. The host needs OpenGL and X11 or Wayland runtime libraries.
+Linux: extract the archive and install sshtm-desktop to a directory on PATH,
+such as ~/.local/bin. Install the included desktop entry and icon under
+~/.local/share/applications and ~/.local/share/icons/hicolor/scalable/apps
+respectively so the application appears in the desktop Applications menu. The
+host needs OpenGL and X11 or Wayland runtime libraries.
 
 macOS: extract the archive and run sshtm-desktop. The binary is unsigned; macOS
 may require the user to approve the downloaded application before it opens.

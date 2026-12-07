@@ -23,4 +23,10 @@ perl -0pi -e 's/^pkgver=.*/pkgver='"$version"'/m' packaging/arch/PKGBUILD
 if [ -f packaging/arch/.SRCINFO ]; then
   perl -0pi -e 's/(pkgver = )[0-9]+\.[0-9]+\.[0-9]+/${1}'"$version"'/g; s/(sshtm-)[0-9]+\.[0-9]+\.[0-9]+(\.tar\.gz)/${1}'"$version"'${2}/g; s/(tags\/v)[0-9]+\.[0-9]+\.[0-9]+/${1}'"$version"'/g' packaging/arch/.SRCINFO
 fi
+if [ -f packaging/arch-desktop/PKGBUILD ]; then
+  perl -0pi -e 's/^pkgver=.*/pkgver='"$version"'/m' packaging/arch-desktop/PKGBUILD
+fi
+if [ -f packaging/arch-desktop/.SRCINFO ]; then
+  perl -0pi -e 's/(pkgver = )[0-9]+\.[0-9]+\.[0-9]+/${1}'"$version"'/g; s/(sshtm-desktop-)[0-9]+\.[0-9]+\.[0-9]+(\.tar\.gz)/${1}'"$version"'${2}/g; s/(tags\/v)[0-9]+\.[0-9]+\.[0-9]+/${1}'"$version"'/g' packaging/arch-desktop/.SRCINFO
+fi
 perl -0pi -e 's/^sshtm \([0-9]+\.[0-9]+\.[0-9]+-1\)/sshtm ('"$version"'-1)/m' packaging/debian/changelog

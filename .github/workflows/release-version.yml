@@ -35,13 +35,13 @@ jobs:
       - name: Update version references
         run: |
           ./scripts/update-version.sh "$TAG_NAME"
-          git diff -- config/config.go README.md packaging/arch/PKGBUILD packaging/arch/.SRCINFO packaging/debian/changelog
+          git diff -- config/config.go README.md packaging/arch/PKGBUILD packaging/arch/.SRCINFO packaging/arch-desktop/PKGBUILD packaging/arch-desktop/.SRCINFO packaging/debian/changelog
 
       - name: Commit version updates
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/config.go README.md packaging/arch/PKGBUILD packaging/arch/.SRCINFO packaging/debian/changelog
+          git add config/config.go README.md packaging/arch/PKGBUILD packaging/arch/.SRCINFO packaging/arch-desktop/PKGBUILD packaging/arch-desktop/.SRCINFO packaging/debian/changelog
           if git diff --cached --quiet; then
             echo "Version references are already up to date."
             exit 0
@@ -136,6 +136,9 @@ jobs:
           mkdir desktop-package
           install -m 755 sshtm-desktop desktop-package/sshtm-desktop
           install -m 644 LICENSE packaging/desktop/INSTALL.txt desktop-package/
+          mkdir -p desktop-package/share/applications desktop-package/share/icons/hicolor/scalable/apps
+          install -m 644 packaging/desktop/sshtm.desktop desktop-package/share/applications/
+          install -m 644 packaging/desktop/com.besrabasant.sshtm.svg desktop-package/share/icons/hicolor/scalable/apps/
           tar -czf "sshtm-desktop-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" -C desktop-package .
 
       - name: Upload desktop package artifact

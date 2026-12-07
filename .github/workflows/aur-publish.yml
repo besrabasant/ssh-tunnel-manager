@@ -63,30 +63,40 @@ jobs:
         run: |
           ./scripts/update-version.sh "${GITHUB_REF_NAME}"
 
-      - name: Prepare AUR repo
+      - name: Prepare and publish AUR packages
         run: |
           useradd -m build
           chown -R build:build "$GITHUB_WORKSPACE"
-          runuser -u build -- bash -c "cd '$GITHUB_WORKSPACE/packaging/arch' && makepkg --printsrcinfo > .SRCINFO"
-          git clone ssh://aur@aur.archlinux.org/sshtm.git /tmp/aur
-          cd /tmp/aur
-          git rm -r . || true
-          cp -a "$GITHUB_WORKSPACE/packaging/arch/PKGBUILD" .
-          cp -a "$GITHUB_WORKSPACE/packaging/arch/.SRCINFO" .
-          cp -a "$GITHUB_WORKSPACE/packaging/arch/sshtm.install" .
-          cp -a "$GITHUB_WORKSPACE/packaging/arch/sshtm.path.sh" .
-          cp -a "$GITHUB_WORKSPACE/packaging/arch/sshtmd.service" .
-          git add .
-          git status --short
-
-      - name: Commit and push
-        run: |
-          cd /tmp/aur
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-          if git diff --cached --quiet; then
-            echo "No changes to publish."
-            exit 0
-          fi
-          git commit -m "Update to ${GITHUB_REF_NAME:-manual}"
-          git push
+          for package in sshtm sshtm-desktop; do
+            case "$package" in
+              sshtm) package_dir="$GITHUB_WORKSPACE/packaging/arch" ;;
+              sshtm-desktop) package_dir="$GITHUB_WORKSPACE/packaging/arch-desktop" ;;
+            esac
+            runuser -u build -- bash -c "cd '$package_dir' && makepkg --printsrcinfo > .SRCINFO"
+            aur_repo="/tmp/aur-$package"
+            aur_url="ssh://aur@aur.archlinux.org/$package.git"
+            if ! git clone "$aur_url" "$aur_repo"; then
+              rm -rf "$aur_repo"
+              mkdir -p "$aur_repo"
+              git -C "$aur_repo" init --initial-branch=master
+              git -C "$aur_repo" remote add origin "$aur_url"
+            fi
+            if git -C "$aur_repo" rev-parse --verify HEAD >/dev/null 2>&1; then
+              git -C "$aur_repo" rm -r -f --ignore-unmatch .
+            fi
+            cp -a "$package_dir/PKGBUILD" "$package_dir/.SRCINFO" "$aur_repo/"
+            if [[ "$package" == sshtm ]]; then
+              cp -a "$package_dir/sshtm.install" "$package_dir/sshtm.path.sh" "$package_dir/sshtmd.service" "$aur_repo/"
+            else
+              cp -a "$package_dir/sshtm.desktop" "$package_dir/com.besrabasant.sshtm.svg" "$aur_repo/"
+            fi
+            git -C "$aur_repo" config user.name "github-actions"
+            git -C "$aur_repo" config user.email "github-actions@github.com"
+            git -C "$aur_repo" add -A
+            if git -C "$aur_repo" diff --cached --quiet; then
+              echo "$package is already up to date."
+              continue
+            fi
+            git -C "$aur_repo" commit -m "Update to ${GITHUB_REF_NAME:-manual}"
+            git -C "$aur_repo" push -u origin HEAD:master
+          done
