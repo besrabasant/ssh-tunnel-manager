@@ -4,6 +4,23 @@ SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starti
 
 Current version: **v1.8.1**
 
+## New: desktop application
+
+SSH Tunnel Manager now includes an optional graphical desktop client alongside
+the CLI, daemon, and terminal dashboard. Manage tunnel profiles, start and stop
+tunnels, and view active connection metrics from the desktop. The desktop client
+is distributed separately, so the core CLI and daemon remain lightweight.
+
+### Desktop application
+
+![SSH Tunnel Manager desktop application showing sample tunnel profiles and start, edit, and delete actions](docs/images/desktop-dashboard.png)
+
+### Terminal dashboard
+
+![SSH Tunnel Manager terminal dashboard showing sample profiles and tunnel status](docs/images/tui-dashboard.png)
+
+Screenshots use example profiles and reserved example hostnames.
+
 ## What it does
 
 - Manages reusable SSH tunnel configurations with names and descriptions.
