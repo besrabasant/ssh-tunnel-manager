@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.5.1] - 2026-12-07
+
+### Changed
+- Render running tunnel names and markers in green in the Bubble Tea dashboard.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added

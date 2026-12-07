@@ -41,7 +41,7 @@ type configListItem struct {
 // Title supplies the configuration name shown in the list.
 func (i configListItem) Title() string {
 	if i.activePort > domain.AutomaticLocalPort {
-		return "● " + i.entry.Name
+		return runningTunnelStyle.Render("● " + i.entry.Name)
 	}
 	return "○ " + i.entry.Name
 }
