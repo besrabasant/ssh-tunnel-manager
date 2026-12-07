@@ -49,16 +49,25 @@ type manager struct {
 }
 
 func NewManager(dir string) ConfigManager {
-	resolvedDir, err := utils.ResolveDir(dir)
+	manager, err := NewManagerWithError(dir)
 	if err != nil {
 		panic(err)
+	}
+	return manager
+}
+
+// NewManagerWithError creates a profile manager and reports persistence setup failures.
+func NewManagerWithError(dir string) (ConfigManager, error) {
+	resolvedDir, err := utils.ResolveDir(dir)
+	if err != nil {
+		return nil, err
 	}
 
 	m := &manager{dir: resolvedDir}
 	if err := m.ensurePersistenceDirExists(); err != nil {
-		panic(err)
+		return nil, err
 	}
-	return m
+	return m, nil
 }
 
 // ensurePersistenceDirExists creates the profile directory with private permissions.

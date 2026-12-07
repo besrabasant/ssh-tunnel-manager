@@ -43,7 +43,10 @@ func runDaemon() error {
 	if err != nil {
 		return err
 	}
-	grpcServer, service := newDaemonServer(token)
+	grpcServer, service, err := newDaemonServer(token)
+	if err != nil {
+		return err
+	}
 	defer service.Shutdown()
 	address := net.JoinHostPort(settings.Daemon.Host, strconv.Itoa(settings.Daemon.Port))
 	listener, err := net.Listen(config.DaemonNetwork, address)
@@ -63,13 +66,17 @@ func runDaemon() error {
 }
 
 // newDaemonServer constructs and registers the daemon's services.
-func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication) {
+func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication, error) {
 	configDir := configuredConfigDir()
 	manager := tunnelmanager.NewTunnelManager()
-	profiles := configmanager.NewProfileRepository(configmanager.NewManager(configDir))
+	profileManager, err := configmanager.NewManagerWithError(configDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("initialize configuration directory: %w", err)
+	}
+	profiles := configmanager.NewProfileRepository(profileManager)
 	state, err := tunnelmanager.NewActiveTunnelFileStore(configDir)
 	if err != nil {
-		panic(err)
+		return nil, nil, fmt.Errorf("initialize tunnel state store: %w", err)
 	}
 	service := application.NewTunnelApplication(profiles, tunnelmanager.NewTunnelRuntime(manager), state,
 		func(err error) { log.Printf("failed to restore tunnel: %v", err) })
@@ -78,7 +85,7 @@ func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication)
 	if err := service.RestoreTunnels(context.Background()); err != nil {
 		log.Printf("failed to restore tunnels: %v", err)
 	}
-	return grpcServer, service
+	return grpcServer, service, nil
 }
 
 func configuredConfigDir() string {

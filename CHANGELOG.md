@@ -19,6 +19,16 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.5] - 2026-12-07
+
+### Fixed
+- Resume saved SSH tunnels after daemon restarts and retry tunnels that are temporarily unavailable.
+- Preserve tunnels still being restored when another tunnel updates the persisted state.
+- Return configuration storage initialization failures from daemon startup instead of panicking.
+
+### Changed
+- Restart the systemd daemon after an unexpected failure.
+
 ## [1.4.4] - 2026-12-06
 
 ### Changed
