@@ -25,6 +25,7 @@ type dashboardModel struct {
 	formInitial   configmanager.Entry
 	formEditing   bool
 	confirmDelete string
+	pendingTrust  *hostTrustRequest
 	status        string
 	statusErr     bool
 	busy          bool
@@ -100,6 +101,9 @@ func (m *dashboardModel) updateKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if msg.String() == "ctrl+c" {
 		return m, tea.Quit
 	}
+	if m.pendingTrust != nil {
+		return m.updateHostTrust(msg)
+	}
 	if m.busy && msg.String() != "q" {
 		return m, nil
 	}
@@ -149,6 +153,11 @@ func (m *dashboardModel) applyLoadedData(msg dataLoadedMsg) (tea.Model, tea.Cmd)
 // applyAction reports an RPC result and refreshes after successful mutations.
 func (m *dashboardModel) applyAction(msg actionFinishedMsg) (tea.Model, tea.Cmd) {
 	m.busy = false
+	if msg.hostTrust != nil {
+		m.pendingTrust = msg.hostTrust
+		m.status, m.statusErr = "Verify the SSH host fingerprint before approving it", false
+		return m, nil
+	}
 	if msg.err != nil {
 		m.status = msg.err.Error()
 		m.statusErr = true

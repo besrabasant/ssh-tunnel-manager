@@ -17,6 +17,8 @@ import (
 	"golang.org/x/crypto/ssh"
 )
 
+const hostKeyPinFileExtension = ".json"
+
 // hostKeyPin records one operator-approved server key and its key type.
 type hostKeyPin struct {
 	Address     string `json:"address"`
@@ -26,6 +28,24 @@ type hostKeyPin struct {
 
 // hostKeyPinStore keeps trusted host identities in the application's private data directory.
 type hostKeyPinStore struct{ configDir string }
+
+// UntrustedHostKeyError carries the server identity needed for safe first trust or key rotation.
+type UntrustedHostKeyError struct {
+	Address              string
+	PresentedFingerprint string
+	TrustedFingerprint   string
+}
+
+// Error describes the presented host key without weakening the trust policy.
+func (e *UntrustedHostKeyError) Error() string {
+	if e.TrustedFingerprint != "" {
+		return fmt.Sprintf("%s for %q: presented %s, trusted %s", ErrSSHHostKeyUntrusted, e.Address, e.PresentedFingerprint, e.TrustedFingerprint)
+	}
+	return fmt.Sprintf("%s for %q: presented %s; verify it independently, then run `sshtm trust-host %s %s`", ErrSSHHostKeyUntrusted, e.Address, e.PresentedFingerprint, e.Address, e.PresentedFingerprint)
+}
+
+// Is makes host-key failures classifiable through wrapped application and RPC errors.
+func (e *UntrustedHostKeyError) Is(target error) bool { return target == ErrSSHHostKeyUntrusted }
 
 func (s *hostKeyPinStore) verify(address string, key ssh.PublicKey) error {
 	canonical, err := ensureServerAddress(address)
@@ -42,10 +62,10 @@ func (s *hostKeyPinStore) verify(address string, key ssh.PublicKey) error {
 func verifyPinnedHostKey(address string, key ssh.PublicKey, pin hostKeyPin, found bool) error {
 	presented := ssh.FingerprintSHA256(key)
 	if !found {
-		return fmt.Errorf("%w for %q: presented %s; verify it independently, then run `sshtm trust-host %s %s`", ErrSSHHostKeyUntrusted, address, presented, address, presented)
+		return &UntrustedHostKeyError{Address: address, PresentedFingerprint: presented}
 	}
 	if pin.Fingerprint != presented {
-		return fmt.Errorf("%w for %q: presented %s, trusted %s", ErrSSHHostKeyUntrusted, address, presented, pin.Fingerprint)
+		return &UntrustedHostKeyError{Address: address, PresentedFingerprint: presented, TrustedFingerprint: pin.Fingerprint}
 	}
 	return nil
 }
@@ -161,12 +181,20 @@ func ensurePrivateHostKeyPinDirectory(dir string) error {
 }
 
 func (s *hostKeyPinStore) pinPath(address string) (string, error) {
-	configDir, err := utils.ResolveDir(s.configDir)
+	directory, err := s.pinDirectory()
 	if err != nil {
 		return "", err
 	}
 	digest := sha256.Sum256([]byte(address))
-	return filepath.Join(configDir, config.TrustedHostKeysDirectory, hex.EncodeToString(digest[:])+".json"), nil
+	return filepath.Join(directory, hex.EncodeToString(digest[:])+hostKeyPinFileExtension), nil
+}
+
+func (s *hostKeyPinStore) pinDirectory() (string, error) {
+	configDir, err := utils.ResolveDir(s.configDir)
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(configDir, config.TrustedHostKeysDirectory), nil
 }
 
 func hostKeyAlgorithms(keyType string) []string {

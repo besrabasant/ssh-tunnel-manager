@@ -117,11 +117,19 @@ func LoadOrCreateDaemonTokenFromDir(dir string) (string, error) {
 }
 
 func settingsDirectory() (string, error) {
-	dir, err := utils.ResolveDir(DefaultConfigDir)
+	dir, err := utils.ResolveDir(ConfigDirectory())
 	if err != nil {
 		return "", err
 	}
 	return dir, ensureSettingsDirectory(dir)
+}
+
+// ConfigDirectory returns the configured data directory or the secure default.
+func ConfigDirectory() string {
+	if directory := os.Getenv(ConfigDirFlagName); directory != "" {
+		return directory
+	}
+	return DefaultConfigDir
 }
 
 func ensureSettingsDirectory(dir string) error {

@@ -19,6 +19,15 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.5.0] - 2026-12-07
+
+### Added
+- Ask for explicit host-key approval in the Bubble Tea dashboard and add commands to list or revoke trusted SSH host pins.
+- Return structured SSH trust challenges from the daemon and honor cancellation during CLI enrollment.
+
+### Fixed
+- Limit concurrent tunnel restoration attempts and use exponential retry delays to reduce load when many saved tunnels are unavailable.
+
 ## [1.4.8] - 2026-12-07
 
 ### Changed

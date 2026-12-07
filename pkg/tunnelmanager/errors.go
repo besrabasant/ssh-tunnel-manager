@@ -14,4 +14,6 @@ var (
 	ErrSSHHostKeyUntrusted = errors.New("SSH host key is not trusted")
 	// ErrInvalidSSHHostFingerprint indicates a malformed SHA-256 SSH key fingerprint.
 	ErrInvalidSSHHostFingerprint = errors.New("invalid SSH host fingerprint")
+	// ErrSSHHostPinNotFound indicates no application trust pin exists for the server.
+	ErrSSHHostPinNotFound = errors.New("SSH host key pin not found")
 )

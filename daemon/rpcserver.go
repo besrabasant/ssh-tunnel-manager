@@ -1,11 +1,19 @@
+// SPDX-License-Identifier: MIT
+// Version: 1.0.0
+
 package main
 
 import (
 	"context"
+	"errors"
 
 	"github.com/besrabasant/ssh-tunnel-manager/daemon/tasks"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
+	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type server struct {
@@ -55,7 +63,34 @@ func (s *server) DeleteConfigurationJSON(ctx context.Context, req *rpc.DeleteCon
 
 // Tunneling
 func (s *server) StartTunnel(ctx context.Context, req *rpc.StartTunnelRequest) (*rpc.StartTunnelResponse, error) {
-	return tasks.StartTunnelTask(ctx, req, s.service)
+	response, err := tasks.StartTunnelTask(ctx, req, s.service)
+	if err != nil {
+		return nil, startTunnelError(err)
+	}
+	return response, nil
+}
+
+func startTunnelError(err error) error {
+	var untrusted *tunnelmanager.UntrustedHostKeyError
+	if !errors.As(err, &untrusted) {
+		return err
+	}
+	return hostKeyTrustStatus(err, untrusted)
+}
+
+func hostKeyTrustStatus(err error, untrusted *tunnelmanager.UntrustedHostKeyError) error {
+	metadata := map[string]string{
+		rpc.HostKeyAddressMetadata:            untrusted.Address,
+		rpc.HostKeyFingerprintMetadata:        untrusted.PresentedFingerprint,
+		rpc.HostKeyTrustedFingerprintMetadata: untrusted.TrustedFingerprint,
+	}
+	statusError, detailsErr := status.New(codes.FailedPrecondition, err.Error()).WithDetails(&errdetails.ErrorInfo{
+		Reason: rpc.HostKeyUntrustedReason, Domain: rpc.HostKeyErrorDomain, Metadata: metadata,
+	})
+	if detailsErr != nil {
+		return err
+	}
+	return statusError.Err()
 }
 
 func (s *server) KillTunnel(ctx context.Context, req *rpc.KillTunnelRequest) (*rpc.KillTunnelResponse, error) {
