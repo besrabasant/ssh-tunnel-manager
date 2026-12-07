@@ -19,6 +19,20 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.8.0] - 2026-12-07
+
+### Added
+- Add a comic-inspired desktop theme with a clearer profile workflow, file picker controls, and connection metrics.
+- Add tray controls to show or hide the optional desktop UI, including launching it when needed.
+
+### Changed
+- Improve desktop profile action buttons with distinct start, stop, edit, and delete treatments.
+- Show desktop byte metrics with two decimal places and readable units.
+
+### Fixed
+- Keep the tray's single desktop UI action label synchronized with the window visibility.
+- Upgrade `golang.org/x/image` to address the reported TIFF resource-exhaustion vulnerabilities.
+
 ## [1.7.0] - 2026-12-07
 
 ### Added
