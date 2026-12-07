@@ -2,7 +2,7 @@
 
 SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starting, listing, and stopping SSH local port-forwarding tunnels. It is useful when you frequently connect to the same private services through SSH and want reusable tunnel profiles instead of typing long `ssh -L` commands.
 
-Current version: **v1.5.0**
+Current version: **v1.5.1**
 
 ## What it does
 
@@ -85,7 +85,7 @@ Build a Debian package using the files in `packaging/debian`:
 ```sh
 cd packaging/debian
 dpkg-buildpackage -us -uc
-sudo dpkg -i ../sshtm_1.5.0-1_amd64.deb
+sudo dpkg -i ../sshtm_1.5.1-1_amd64.deb
 ```
 
 ## Uninstallation
@@ -234,7 +234,7 @@ make build_all     # linux + macos
 You can pass an explicit version into builds:
 
 ```sh
-make VERSION=1.5.0 build_all
+make VERSION=1.5.1 build_all
 ```
 
 ### Run tests

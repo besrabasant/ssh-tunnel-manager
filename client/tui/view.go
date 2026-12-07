@@ -37,12 +37,13 @@ const (
 )
 
 var (
-	titleStyle  = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(tuiTitleColor))
-	labelStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiLabelColor))
-	valueStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiValueColor))
-	borderStyle = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(tuiBorderColor))
-	statusStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiStatusColor))
-	errorStyle  = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiErrorColor))
+	titleStyle         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(tuiTitleColor))
+	labelStyle         = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiLabelColor))
+	valueStyle         = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiValueColor))
+	runningTunnelStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiStatusColor))
+	borderStyle        = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(lipgloss.Color(tuiBorderColor))
+	statusStyle        = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiStatusColor))
+	errorStyle         = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiErrorColor))
 )
 
 // View renders either the embedded form or the searchable dashboard.
