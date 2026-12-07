@@ -19,6 +19,12 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.8.1] - 2026-12-07
+
+### Changed
+- Show a spinner and current task label while desktop refresh, tunnel, profile, and host-trust actions are running.
+- Keep periodic background refreshes quiet to avoid loader flicker.
+
 ## [1.8.0] - 2026-12-07
 
 ### Added
