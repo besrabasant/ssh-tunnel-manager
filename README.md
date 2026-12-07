@@ -104,9 +104,13 @@ If you use `yay`, install directly from the AUR:
 
 ```sh
 yay -S sshtm
+# Optional graphical client:
+yay -S sshtm-desktop
 ```
 
-You can also build the package manually with `makepkg` inside `packaging/arch`.
+You can build the packages manually with `makepkg` inside `packaging/arch` and
+`packaging/arch-desktop` respectively. The desktop package depends on `sshtm`
+and adds an Applications menu entry and icon.
 
 ### Debian/Ubuntu package build
 
