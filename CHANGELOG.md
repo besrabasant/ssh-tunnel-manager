@@ -19,6 +19,11 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.8] - 2026-12-07
+
+### Changed
+- Shorten the interactive host trust prompt to `[Y/n]`; Y or Enter approves and n declines.
+
 ## [1.4.7] - 2026-12-07
 
 ### Changed

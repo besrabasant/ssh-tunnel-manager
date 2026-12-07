@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// maximumTunnelCommandArguments allows a profile name and optional local port.
 const maximumTunnelCommandArguments = 2
 
 // StartSshTunnelCmd starts a saved SSH tunnel from the command line.
@@ -45,7 +46,7 @@ var StartSshTunnelCmd = &cobra.Command{
 	Long: `
 Start an SSH tunnel using a predefined configuration, with the option to specify a local port for forwarding.
 
-When a server's key is not trusted, an interactive terminal asks you to verify the displayed SHA-256 fingerprint with the server administrator. Only an explicit yes pins that exact key and retries the connection. Non-interactive use never prompts or trusts a key automatically.
+When a server's key is not trusted, an interactive terminal asks you to verify the displayed SHA-256 fingerprint with the server administrator. The [Y/n] prompt pins that exact key and retries the connection on Y or Enter. Non-interactive use never prompts or trusts a key automatically.
 
 Usage:
 - sshtm tunnel my_configuration

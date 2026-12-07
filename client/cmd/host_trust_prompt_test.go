@@ -33,9 +33,9 @@ func TestUntrustedHostFingerprintRejectsOtherOrMalformedErrors(t *testing.T) {
 	}
 }
 
-// TestConfirmHostTrustRequiresExplicitYes checks that only an affirmative answer approves a pin.
-func TestConfirmHostTrustRequiresExplicitYes(t *testing.T) {
-	for _, answer := range []string{"yes\n", "YES\n"} {
+// TestConfirmHostTrustUsesYAndN checks the short approval choices and default response.
+func TestConfirmHostTrustUsesYAndN(t *testing.T) {
+	for _, answer := range []string{"y\n", "Y\n", "\n"} {
 		command, output := trustPromptCommand(answer)
 		if err := confirmHostTrust(command, "host:22", testHostFingerprint); err != nil {
 			t.Fatalf("confirmHostTrust(%q) error = %v", answer, err)
@@ -43,10 +43,15 @@ func TestConfirmHostTrustRequiresExplicitYes(t *testing.T) {
 		if !strings.Contains(output.String(), testHostFingerprint) {
 			t.Fatalf("prompt did not show fingerprint: %q", output.String())
 		}
+		if !strings.Contains(output.String(), "[Y/n]") {
+			t.Fatalf("prompt did not show Y/n choices: %q", output.String())
+		}
 	}
-	command, _ := trustPromptCommand("no\n")
-	if err := confirmHostTrust(command, "host:22", testHostFingerprint); !errors.Is(err, ErrHostTrustDeclined) {
-		t.Fatalf("declined confirmation error = %v", err)
+	for _, answer := range []string{"n\n", "N\n", "yes\n", "no\n"} {
+		command, _ := trustPromptCommand(answer)
+		if err := confirmHostTrust(command, "host:22", testHostFingerprint); !errors.Is(err, ErrHostTrustDeclined) {
+			t.Fatalf("confirmHostTrust(%q) error = %v", answer, err)
+		}
 	}
 }
 
