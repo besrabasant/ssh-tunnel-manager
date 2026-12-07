@@ -27,7 +27,9 @@ grep -Fq "sshtm ($version-1)" packaging/debian/changelog
 echo "Release metadata matches $version."
 
 go vet ./...
+go vet -tags desktop ./client/desktop ./cmd/sshtm-desktop
 go test ./...
+go test -tags desktop ./client/desktop ./cmd/sshtm-desktop
 go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
 
 build_dir="$(mktemp -d)"
@@ -40,4 +42,7 @@ for target in linux/amd64 darwin/amd64 darwin/arm64; do
 		-ldflags "-X github.com/besrabasant/ssh-tunnel-manager/config.AppVersion=$version" \
 		-o "$build_dir/sshtm-${target//\//-}" ./client
 done
-echo "Tests, static checks, vulnerability scan, and six release builds passed for $version."
+CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -tags desktop -trimpath \
+	-ldflags "-X github.com/besrabasant/ssh-tunnel-manager/config.AppVersion=$version" \
+	-o "$build_dir/sshtm-desktop-linux-amd64" ./cmd/sshtm-desktop
+echo "Tests, static checks, vulnerability scan, six core builds, and Linux desktop build passed for $version."

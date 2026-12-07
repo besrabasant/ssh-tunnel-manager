@@ -86,3 +86,80 @@ jobs:
             sshtmd-darwin-amd64
             sshtm-darwin-arm64
             sshtmd-darwin-arm64
+
+  build-desktop:
+    needs: sync-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            os: linux
+            arch: amd64
+          - runner: macos-15-intel
+            os: darwin
+            arch: amd64
+          - runner: macos-15
+            os: darwin
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ env.TAG_NAME }}
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install Linux graphics development libraries
+        if: matrix.os == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libgl1-mesa-dev libx11-dev libxcursor-dev libxrandr-dev libxinerama-dev libxi-dev libxxf86vm-dev libxkbcommon-dev libwayland-dev libwayland-egl-backend-dev wayland-protocols
+
+      - name: Build optional desktop package
+        env:
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+          CGO_ENABLED: "1"
+        run: |
+          VERSION="${TAG_NAME#v}"
+          go build -tags desktop -trimpath \
+            -ldflags "-X github.com/besrabasant/ssh-tunnel-manager/config.AppVersion=$VERSION" \
+            -o sshtm-desktop ./cmd/sshtm-desktop
+          mkdir desktop-package
+          install -m 755 sshtm-desktop desktop-package/sshtm-desktop
+          install -m 644 LICENSE packaging/desktop/INSTALL.txt desktop-package/
+          tar -czf "sshtm-desktop-${{ matrix.os }}-${{ matrix.arch }}.tar.gz" -C desktop-package .
+
+      - name: Upload desktop package artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sshtm-desktop-${{ matrix.os }}-${{ matrix.arch }}
+          path: sshtm-desktop-${{ matrix.os }}-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  publish-desktop-packages:
+    needs: [build-release, build-desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download optional desktop packages
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: sshtm-desktop-*
+          path: desktop-release-assets
+          merge-multiple: true
+
+      - name: Attach optional desktop packages to the release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          files: desktop-release-assets/*.tar.gz
