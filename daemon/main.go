@@ -68,7 +68,7 @@ func runDaemon() error {
 // newDaemonServer constructs and registers the daemon's services.
 func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication, error) {
 	configDir := configuredConfigDir()
-	manager := tunnelmanager.NewTunnelManager()
+	manager := tunnelmanager.NewTunnelManagerWithConfigDir(configDir)
 	profileManager, err := configmanager.NewManagerWithError(configDir)
 	if err != nil {
 		return nil, nil, fmt.Errorf("initialize configuration directory: %w", err)
