@@ -20,15 +20,16 @@ import (
 )
 
 type dashboard struct {
-	window  fyne.Window
-	list    *fyne.Container
-	status  *widget.Label
-	active  map[string]activeTunnel
-	loading atomic.Bool
+	window   fyne.Window
+	list     *fyne.Container
+	status   *widget.Label
+	active   map[string]activeTunnel
+	loading  atomic.Bool
+	activity *activityIndicator
 }
 
 func newDashboard(window fyne.Window) *dashboard {
-	return &dashboard{window: window, list: container.NewVBox(), status: widget.NewLabel("Connecting to daemon…"), active: make(map[string]activeTunnel)}
+	return &dashboard{window: window, list: container.NewVBox(), status: widget.NewLabel("Connecting to daemon…"), active: make(map[string]activeTunnel), activity: newActivityIndicator()}
 }
 
 // shell assembles the banner, profile workflow, keyboard guide, and minimum window size.
@@ -49,29 +50,40 @@ func (d *dashboard) toolbar() fyne.CanvasObject {
 	refresh := widget.NewButton("Refresh", d.refresh)
 	refresh.Importance = widget.LowImportance
 	buttons := container.NewHBox(add, refresh)
-	strip := container.NewBorder(nil, nil, buttons, nil, d.status)
+	strip := container.NewBorder(nil, nil, buttons, d.activity.view(), d.status)
 	rule := canvas.NewRectangle(comicCyan)
 	rule.SetMinSize(fyne.NewSize(0, toolbarRuleHeight))
 	return container.NewVBox(container.NewPadded(strip), rule)
 }
 
 func (d *dashboard) refresh() {
+	d.refreshData(true)
+}
+
+func (d *dashboard) refreshData(showActivity bool) {
 	if !d.loading.CompareAndSwap(false, true) {
 		return
 	}
-	go d.load()
+	var finish func()
+	if showActivity {
+		finish = d.activity.start(activityRefreshProfiles)
+	}
+	go d.load(finish)
 }
 
 func (d *dashboard) refreshPeriodically() {
 	ticker := time.NewTicker(dashboardRefreshInterval)
 	defer ticker.Stop()
 	for range ticker.C {
-		d.refresh()
+		d.refreshData(false)
 	}
 }
 
-func (d *dashboard) load() {
+func (d *dashboard) load(finish func()) {
 	defer d.loading.Store(false)
+	if finish != nil {
+		defer finish()
+	}
 	entries, err := loadProfiles()
 	if err != nil {
 		fyne.Do(func() { d.status.SetText(err.Error()) })

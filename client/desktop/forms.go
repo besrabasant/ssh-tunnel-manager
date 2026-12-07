@@ -90,7 +90,7 @@ func (d *dashboard) saveForm(form *profileForm, editing bool) {
 		d.showError(err)
 		return
 	}
-	go d.persistForm(entry, editing)
+	go d.persistForm(entry, editing, d.activity.start(activitySaveProfile))
 }
 
 func (f *profileForm) entry() (configmanager.Entry, error) {
@@ -105,7 +105,7 @@ func (f *profileForm) entry() (configmanager.Entry, error) {
 	return configmanager.Entry{Name: f.name.Text, Description: f.description.Text, Server: f.server.Text, User: f.user.Text, KeyFile: f.keyFile.Text, RemoteHost: f.remoteHost.Text, RemotePort: remotePort, LocalPort: localPort}, nil
 }
 
-func (d *dashboard) persistForm(entry configmanager.Entry, editing bool) {
+func (d *dashboard) persistForm(entry configmanager.Entry, editing bool, finish func()) {
 	err := saveProfile(entry, editing)
-	fyne.Do(func() { d.finishAction("Profile saved", err) })
+	fyne.Do(func() { finish(); d.finishAction("Profile saved", err) })
 }

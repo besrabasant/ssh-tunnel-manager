@@ -16,17 +16,22 @@ import (
 )
 
 func (d *dashboard) toggleTunnel(entry configmanager.Entry, running bool) {
-	go d.performTunnel(entry, running)
+	label := activityStartTunnel
+	if running {
+		label = activityStopTunnel
+	}
+	go d.performTunnel(entry, running, d.activity.start(label))
 }
 
-func (d *dashboard) performTunnel(entry configmanager.Entry, running bool) {
+func (d *dashboard) performTunnel(entry configmanager.Entry, running bool, finish func()) {
 	err := runTunnel(entry, running)
 	var trust *hostTrustError
 	if errors.As(err, &trust) {
+		finish()
 		fyne.Do(func() { d.confirmHostTrust(trust) })
 		return
 	}
-	fyne.Do(func() { d.finishAction("Tunnel operation complete", err) })
+	fyne.Do(func() { finish(); d.finishAction("Tunnel operation complete", err) })
 }
 
 func (d *dashboard) confirmHostTrust(trust *hostTrustError) {
@@ -37,7 +42,7 @@ func (d *dashboard) confirmHostTrust(trust *hostTrustError) {
 			d.status.SetText("SSH host trust declined")
 			return
 		}
-		go d.finishApprovedTrust(trust)
+		go d.finishApprovedTrust(trust, d.activity.start(activityTrustHost))
 	}, d.window)
 }
 
@@ -49,9 +54,9 @@ func hostTrustMessage(challenge rpc.HostKeyTrustChallenge) string {
 	return message + "\n\nVerify this fingerprint with the server administrator before trusting it."
 }
 
-func (d *dashboard) finishApprovedTrust(trust *hostTrustError) {
+func (d *dashboard) finishApprovedTrust(trust *hostTrustError, finish func()) {
 	err := approveHost(trust.name, trust.port, trust.challenge)
-	fyne.Do(func() { d.finishAction("Tunnel operation complete", err) })
+	fyne.Do(func() { finish(); d.finishAction("Tunnel operation complete", err) })
 }
 
 func (d *dashboard) finishAction(message string, err error) {
@@ -66,12 +71,12 @@ func (d *dashboard) finishAction(message string, err error) {
 func (d *dashboard) confirmDelete(name string) {
 	dialog.ShowConfirm("Delete profile", "Delete "+name+"?", func(confirmed bool) {
 		if confirmed {
-			go d.removeProfile(name)
+			go d.removeProfile(name, d.activity.start(activityDeleteProfile))
 		}
 	}, d.window)
 }
 
-func (d *dashboard) removeProfile(name string) {
+func (d *dashboard) removeProfile(name string, finish func()) {
 	err := deleteProfile(name)
-	fyne.Do(func() { d.finishAction("Profile deleted", err) })
+	fyne.Do(func() { finish(); d.finishAction("Profile deleted", err) })
 }
