@@ -16,7 +16,7 @@ import (
 // dashboardModel owns configuration, tunnel, form, and view state.
 type dashboardModel struct {
 	configs       []configmanager.Entry
-	active        map[string]int
+	active        map[string]Active
 	list          list.Model
 	form          *huh.Form
 	picker        *keyFilePickerModel
@@ -183,7 +183,7 @@ func (m *dashboardModel) refreshNow() (tea.Model, tea.Cmd) {
 func (m *dashboardModel) listItems() []list.Item {
 	items := make([]list.Item, 0, len(m.configs))
 	for _, entry := range m.configs {
-		items = append(items, configListItem{entry: entry, activePort: m.active[entry.Name]})
+		items = append(items, configListItem{entry: entry, activePort: m.active[entry.Name].LocalPort})
 	}
 	return items
 }
@@ -229,10 +229,10 @@ func (m *dashboardModel) toggleSelectedTunnel() (tea.Model, tea.Cmd) {
 	m.busy = true
 	m.status = "Starting tunnel…"
 	m.statusErr = false
-	if m.active[entry.Name] > domain.AutomaticLocalPort {
+	if m.active[entry.Name].LocalPort > domain.AutomaticLocalPort {
 		m.status = "Stopping tunnel…"
 	}
-	return m, tunnelCmd(entry.Name, entry.LocalPort, m.active[entry.Name] > domain.AutomaticLocalPort)
+	return m, tunnelCmd(entry.Name, entry.LocalPort, m.active[entry.Name].LocalPort > domain.AutomaticLocalPort)
 }
 
 // newDashboardModel creates the dashboard with the initial loading state.
@@ -241,7 +241,7 @@ func newDashboardModel() *dashboardModel {
 	view := list.New([]list.Item{}, delegate, 0, 0)
 	view.Title = "Configurations"
 	view.SetShowStatusBar(false)
-	return &dashboardModel{list: view, active: map[string]int{}, status: "Loading configurations…"}
+	return &dashboardModel{list: view, active: map[string]Active{}, status: "Loading configurations…"}
 }
 
 // max returns the larger value for safe terminal layout dimensions.

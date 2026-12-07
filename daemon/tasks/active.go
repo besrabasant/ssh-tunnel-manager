@@ -30,13 +30,7 @@ func ListActiveTunnelsTask(ctx context.Context, _ *rpc.ListActiveTunnelsRequest,
 
 	active := make([]*rpc.ActiveTunnel, 0, len(tunnels))
 	for _, t := range tunnels {
-		active = append(active, &rpc.ActiveTunnel{
-			Name:       t.ConfigName,
-			LocalPort:  int32(t.LocalPort),
-			RemoteAddr: t.RemoteAddr,
-			LocalAddr:  t.LocalAddr,
-			Server:     t.Server,
-		})
+		active = append(active, activeTunnelProto(t))
 	}
 
 	return &rpc.ListActiveTunnelsResponse{Result: output.String(), Tunnels: active}, nil

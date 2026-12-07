@@ -19,6 +19,7 @@ func main() {
 	cmd.SshtmCmd.AddCommand(cmd.TrustSSHHostCmd)
 	cmd.SshtmCmd.AddCommand(cmd.ListTrustedSSHHostsCmd)
 	cmd.SshtmCmd.AddCommand(cmd.RevokeTrustedSSHHostCmd)
+	cmd.SshtmCmd.AddCommand(cmd.TrayCmd)
 	cmd.SshtmCmd.AddCommand(cmd.HelpCmd)
 	cmd.SshtmCmd.Long = cmd.HelpCmd.Long
 

@@ -13,9 +13,14 @@ import (
 	pb "github.com/besrabasant/ssh-tunnel-manager/rpc"
 )
 
+// Active contains current runtime state and counters for one tunnel.
 type Active struct {
-	Name      string
-	LocalPort int
+	Name              string // Saved profile name.
+	LocalPort         int    // Local listener port, or zero if the tunnel is inactive.
+	OpenConnections   int    // Local TCP streams currently being forwarded.
+	BytesSent         uint64 // Bytes forwarded from the local client to the remote host.
+	BytesReceived     uint64 // Bytes forwarded from the remote host to the local client.
+	StartedAtUnixNano int64  // SSH session start time in Unix nanoseconds.
 }
 
 // LoadConfigs now uses daemon RPC (JSON) instead of reading files directly.
@@ -82,8 +87,12 @@ func LoadActive() ([]Active, error) {
 	out := make([]Active, 0, len(rj.GetTunnels()))
 	for _, t := range rj.GetTunnels() {
 		out = append(out, Active{
-			Name:      t.GetName(),
-			LocalPort: int(t.GetLocalPort()),
+			Name:              t.GetName(),
+			LocalPort:         int(t.GetLocalPort()),
+			OpenConnections:   int(t.GetOpenConnections()),
+			BytesSent:         t.GetBytesSent(),
+			BytesReceived:     t.GetBytesReceived(),
+			StartedAtUnixNano: t.GetStartedAtUnixNano(),
 		})
 	}
 	return out, nil

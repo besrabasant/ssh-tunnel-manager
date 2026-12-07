@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.0] - 2026-12-07
+
+### Added
+- Show active tunnel counts, open streams, uptime, and traffic totals in the TUI dashboard.
+- Add a cross-platform system tray indicator for Linux and macOS with active tunnel status and traffic metrics.
+
+### Changed
+- Launch `sshtm tray` as a detached background process so the command returns to the shell; quit the indicator from its menu.
+
 ## [Unreleased]
 
 ### Added

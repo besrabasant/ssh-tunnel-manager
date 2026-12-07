@@ -129,6 +129,10 @@ message ActiveTunnel {
   string remote_addr = 3;
   string local_addr  = 4;
   string server      = 5;
+  uint32 open_connections = 6;
+  uint64 bytes_sent = 7;
+  uint64 bytes_received = 8;
+  int64 started_at_unix_nano = 9;
 }
 
 message ListActiveTunnelsJSONRequest {}

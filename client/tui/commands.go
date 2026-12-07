@@ -26,9 +26,9 @@ func loadData() dataLoadedMsg {
 	if err != nil {
 		return dataLoadedMsg{err: err}
 	}
-	ports := make(map[string]int, len(active))
+	ports := make(map[string]Active, len(active))
 	for _, tunnel := range active {
-		ports[tunnel.Name] = tunnel.LocalPort
+		ports[tunnel.Name] = tunnel
 	}
 	return dataLoadedMsg{configs: configs, active: ports}
 }

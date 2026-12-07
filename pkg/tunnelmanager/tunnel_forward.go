@@ -44,7 +44,7 @@ func (m *tunnelManager) forwardConnection(ctx context.Context, connection *Conne
 		local.Close()
 		return
 	}
-	runTunnel(local, remote)
+	runTunnel(local, remote, connection)
 }
 
 func (m *tunnelManager) dialRemote(ctx context.Context, connection *ConnectionInfo) (net.Conn, error) {
@@ -72,7 +72,10 @@ func dialSSHClient(connection *ConnectionInfo) (net.Conn, error) {
 func connectionSnapshots(connections SSHConnections) SSHConnections {
 	snapshots := make(SSHConnections, len(connections))
 	for port, connection := range connections {
-		snapshots[port] = &ConnectionInfo{LocalPort: connection.LocalPort, LocalAddr: connection.LocalAddr, RemoteAddr: connection.RemoteAddr, Config: connection.Config}
+		snapshots[port] = &ConnectionInfo{
+			LocalPort: connection.LocalPort, LocalAddr: connection.LocalAddr, RemoteAddr: connection.RemoteAddr,
+			Config: connection.Config, metrics: connection.metricsSnapshot(),
+		}
 	}
 	return snapshots
 }

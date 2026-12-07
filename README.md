@@ -2,7 +2,7 @@
 
 SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starting, listing, and stopping SSH local port-forwarding tunnels. It is useful when you frequently connect to the same private services through SSH and want reusable tunnel profiles instead of typing long `ssh -L` commands.
 
-Current version: **v1.5.1**
+Current version: **v1.6.0**
 
 ## What it does
 
@@ -66,6 +66,16 @@ Service behavior:
 - **Linux**: installs and starts a systemd user unit for `sshtmd`.
 - **macOS**: installs and starts a LaunchAgent for `sshtmd`.
 
+### Desktop tunnel indicator
+
+Launch the optional system tray indicator from a desktop session:
+
+```sh
+sshtm tray
+```
+
+The command returns after launching the indicator in the background. Its icon turns green while one or more tunnels are active. The menu shows active tunnels, open connection counts, and traffic totals, and refreshes automatically. The indicator runs on the supported Linux amd64 and macOS amd64/arm64 builds; on Linux, the desktop session needs a StatusNotifierItem compatible tray and D-Bus session bus. Quit the indicator from its tray menu. The daemon remains independent and continues running.
+
 Make sure `~/.local/bin` is on your `PATH` after installation.
 
 ### Arch Linux (AUR)
@@ -85,7 +95,7 @@ Build a Debian package using the files in `packaging/debian`:
 ```sh
 cd packaging/debian
 dpkg-buildpackage -us -uc
-sudo dpkg -i ../sshtm_1.5.1-1_amd64.deb
+sudo dpkg -i ../sshtm_1.6.0-1_amd64.deb
 ```
 
 ## Uninstallation
@@ -234,7 +244,7 @@ make build_all     # linux + macos
 You can pass an explicit version into builds:
 
 ```sh
-make VERSION=1.5.1 build_all
+make VERSION=1.6.0 build_all
 ```
 
 ### Run tests
