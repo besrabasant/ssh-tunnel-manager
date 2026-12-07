@@ -10,10 +10,6 @@ import (
 	"log"
 	"net"
 	"os"
-	"path/filepath"
-
-	"golang.org/x/crypto/ssh"
-	"golang.org/x/crypto/ssh/knownhosts"
 )
 
 // tunnelCopyResultCapacity permits both forwarding goroutines to report completion.
@@ -26,15 +22,6 @@ func readPrivateKeyFile(file string) ([]byte, error) {
 		return []byte{}, fmt.Errorf("couldn't read private key file %s: %v", file, err)
 	}
 	return data, nil
-}
-
-// knownHostsCallback verifies SSH server keys against the user's OpenSSH records.
-func knownHostsCallback() (ssh.HostKeyCallback, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return nil, fmt.Errorf("resolve home directory for SSH known_hosts: %w", err)
-	}
-	return knownhosts.New(filepath.Join(home, ".ssh", "known_hosts"))
 }
 
 // runTunnel runs a tunnel between two connections; as soon as one connection

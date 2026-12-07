@@ -19,6 +19,15 @@ All notable changes to this project will be documented in this file. The format 
 ### Removed
 -
 
+## [1.4.6] - 2026-12-07
+
+### Changed
+- Verify SSH server identity with explicit app-managed SHA-256 pins instead of the user's OpenSSH `known_hosts` file.
+- Add `sshtm trust-host` to pin only a fingerprint independently verified by the operator and offered by the server.
+
+### Fixed
+- Select the host-key algorithm matching the approved fingerprint, avoiding false mismatches when servers offer several key types.
+
 ## [1.4.5] - 2026-12-07
 
 ### Fixed

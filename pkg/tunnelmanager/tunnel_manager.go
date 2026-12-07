@@ -28,11 +28,17 @@ type tunnelManager struct {
 	Connections SSHConnections
 	closed      bool
 	persistMu   sync.Mutex
+	hostKeyPins *hostKeyPinStore
 }
 
 // NewTunnelManager creates an empty tunnel manager.
 func NewTunnelManager() TunnelManager {
-	return &tunnelManager{Connections: make(SSHConnections)}
+	return NewTunnelManagerWithConfigDir(config.DefaultConfigDir)
+}
+
+// NewTunnelManagerWithConfigDir creates a manager using the application's host-key pin store.
+func NewTunnelManagerWithConfigDir(configDir string) TunnelManager {
+	return &tunnelManager{Connections: make(SSHConnections), hostKeyPins: &hostKeyPinStore{configDir: configDir}}
 }
 
 // CreateResultChannels returns request-local channels for one startup attempt.
@@ -102,7 +108,7 @@ func (m *tunnelManager) startTunnel(ctx context.Context, entry configmanager.Ent
 func (m *tunnelManager) establishTunnel(ctx context.Context, entry configmanager.Entry, sshServer, remoteAddress string, listener net.Listener, results chan<- string) error {
 	port := listener.Addr().(*net.TCPAddr).Port
 	localAddress := listener.Addr().String()
-	connection, setupCtx, cancelSetup, tunnelCtx := newTunnelConnection(ctx, entry, port, localAddress, remoteAddress, listener)
+	connection, setupCtx, cancelSetup, tunnelCtx := newTunnelConnection(ctx, entry, port, localAddress, remoteAddress, listener, m.hostKeyPins)
 	if err := m.registerConnection(port, connection); err != nil {
 		connection.ClearConnection()
 		return err
@@ -119,16 +125,16 @@ func (m *tunnelManager) establishTunnel(ctx context.Context, entry configmanager
 	return nil
 }
 
-func newTunnelConnection(ctx context.Context, entry configmanager.Entry, port int, localAddress, remoteAddress string, listener net.Listener) (*ConnectionInfo, context.Context, context.CancelFunc, context.Context) {
+func newTunnelConnection(ctx context.Context, entry configmanager.Entry, port int, localAddress, remoteAddress string, listener net.Listener, hostKeyPins *hostKeyPinStore) (*ConnectionInfo, context.Context, context.CancelFunc, context.Context) {
 	setupCtx, cancelSetup := context.WithCancel(ctx)
 	tunnelCtx, cancelTunnel := context.WithCancel(context.Background())
-	connection := &ConnectionInfo{LocalPort: port, LocalAddr: localAddress, RemoteAddr: remoteAddress, Config: entry, Cancel: func() { cancelSetup(); cancelTunnel() }}
+	connection := &ConnectionInfo{LocalPort: port, LocalAddr: localAddress, RemoteAddr: remoteAddress, Config: entry, Cancel: func() { cancelSetup(); cancelTunnel() }, hostKeyPins: hostKeyPins}
 	connection.SetListener(listener)
 	return connection, setupCtx, cancelSetup, tunnelCtx
 }
 
 func connectTunnel(ctx context.Context, entry configmanager.Entry, server string, connection *ConnectionInfo) error {
-	client, err := connectSSH(ctx, entry, server)
+	client, err := connectSSH(ctx, entry, server, connection.hostKeyPins)
 	if err != nil {
 		return err
 	}

@@ -65,7 +65,7 @@ func (m *tunnelManager) reconnectSSHClient(ctx context.Context, ci *ConnectionIn
 	if err != nil {
 		return err
 	}
-	clientConfig, err := newSSHClientConfig(ci.Config)
+	clientConfig, err := newSSHClientConfig(ci.Config, ci.hostKeyPins)
 	if err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func (m *tunnelManager) reconnectSSHClient(ctx context.Context, ci *ConnectionIn
 	return nil
 }
 
-func newSSHClientConfig(entry configmanager.Entry) (*ssh.ClientConfig, error) {
+func newSSHClientConfig(entry configmanager.Entry, hostKeyPins *hostKeyPinStore) (*ssh.ClientConfig, error) {
 	privateKey, err := readPrivateKeyFile(entry.KeyFile)
 	if err != nil {
 		return nil, err
@@ -94,11 +94,18 @@ func newSSHClientConfig(entry configmanager.Entry) (*ssh.ClientConfig, error) {
 	if err != nil {
 		return nil, fmt.Errorf("couldn't parse private key %q: %w", entry.KeyFile, err)
 	}
-	callback, err := knownHostsCallback()
+	server, err := ensureServerAddress(entry.Server)
 	if err != nil {
 		return nil, err
 	}
-	return &ssh.ClientConfig{User: entry.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(key)}, HostKeyCallback: callback, Timeout: sshConnectionTimeout}, nil
+	algorithms, err := hostKeyPins.algorithms(server)
+	if err != nil {
+		return nil, err
+	}
+	callback := func(_ string, _ net.Addr, hostKey ssh.PublicKey) error {
+		return hostKeyPins.verify(server, hostKey)
+	}
+	return &ssh.ClientConfig{User: entry.User, Auth: []ssh.AuthMethod{ssh.PublicKeys(key)}, HostKeyCallback: callback, HostKeyAlgorithms: algorithms, Timeout: sshConnectionTimeout}, nil
 }
 
 func dialSSHContext(ctx context.Context, address string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
@@ -186,8 +193,8 @@ func probeSSHClient(client *ssh.Client) error {
 		return context.DeadlineExceeded
 	}
 }
-func connectSSH(ctx context.Context, entry configmanager.Entry, address string) (*ssh.Client, error) {
-	clientConfig, err := newSSHClientConfig(entry)
+func connectSSH(ctx context.Context, entry configmanager.Entry, address string, hostKeyPins *hostKeyPinStore) (*ssh.Client, error) {
+	clientConfig, err := newSSHClientConfig(entry, hostKeyPins)
 	if err != nil {
 		return nil, err
 	}

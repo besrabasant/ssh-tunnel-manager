@@ -25,6 +25,7 @@ type ConnectionInfo struct {
 	stateMu     sync.RWMutex
 	reconnectMu sync.Mutex
 	closed      bool
+	hostKeyPins *hostKeyPinStore
 }
 
 func (c *ConnectionInfo) getClient() *ssh.Client {

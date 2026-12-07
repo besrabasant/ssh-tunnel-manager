@@ -2,7 +2,7 @@
 
 SSH Tunnel Manager (**sshtm**) is a CLI and background daemon for saving, starting, listing, and stopping SSH local port-forwarding tunnels. It is useful when you frequently connect to the same private services through SSH and want reusable tunnel profiles instead of typing long `ssh -L` commands.
 
-Current version: **v1.4.5**
+Current version: **v1.4.6**
 
 ## What it does
 
@@ -23,12 +23,19 @@ port = 50051
 
 The host must be a loopback IP address or `localhost`. The daemon creates a private token in `~/.ssh-tunnel-manager/daemon.token`; keep the configuration directory owner-only. Restart the daemon after changing the endpoint.
 
-Before starting a tunnel, make sure the SSH server key is present in `~/.ssh/known_hosts` and verify its fingerprint through a trusted channel. Unknown or changed server keys are rejected.
+SSH Tunnel Manager keeps its own private host-key pins and does not read `~/.ssh/known_hosts`. Before connecting to a server, verify its SHA-256 fingerprint with the server administrator, then pin it:
+
+```sh
+sshtm trust-host 160.30.146.244 SHA256:BASE64_FINGERPRINT
+```
+
+The command only stores a fingerprint that the server currently offers. It never accepts a key automatically. Unknown or changed keys are rejected, and existing servers must be pinned before their tunnels can reconnect.
 
 ## Requirements
 
 - **Go 1.26.11 or later** for building from source.
 - **Git** for cloning the repository.
+- **OpenSSH client** for `ssh-keyscan` during host-key pinning.
 
 - **systemd user services** on Linux or **LaunchAgents** on macOS for the installed daemon service.
 - **Air** *(optional)* for live reload during development.
@@ -78,7 +85,7 @@ Build a Debian package using the files in `packaging/debian`:
 ```sh
 cd packaging/debian
 dpkg-buildpackage -us -uc
-sudo dpkg -i ../sshtm_1.4.5-1_amd64.deb
+sudo dpkg -i ../sshtm_1.4.6-1_amd64.deb
 ```
 
 ## Uninstallation
@@ -163,6 +170,7 @@ sshtm [command]
 | `tunnel <configuration name> [local port]` | `t` | Start an SSH tunnel from a saved configuration, optionally overriding the local port. |
 | `active` | | List active SSH tunnels. |
 | `kill <configuration name or local port>` | `k`, `terminate` | Terminate an active SSH tunnel. |
+| `trust-host <server[:port]> <SHA256-fingerprint>` | | Pin a verified SSH server fingerprint in the app's private trust store. |
 | `completion` | | Generate shell completion scripts. |
 | `version` | | Print the version number. |
 | `help [command]` | | Show command help. |
@@ -224,7 +232,7 @@ make build_all     # linux + macos
 You can pass an explicit version into builds:
 
 ```sh
-make VERSION=1.4.5 build_all
+make VERSION=1.4.6 build_all
 ```
 
 ### Run tests

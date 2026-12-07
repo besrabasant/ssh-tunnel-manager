@@ -7,7 +7,7 @@ package config
 import "time"
 
 // AppVersion is updated by the release workflow.
-var AppVersion = "1.4.5"
+var AppVersion = "1.4.6"
 
 const (
 	// DefaultSSHPort is the SSH port used when none is supplied.
@@ -45,6 +45,9 @@ const ConfigDirFlagName = "config-dir"
 const DefaultConfigDir = "~/.ssh-tunnel-manager"
 
 const ActiveTunnelsFile = "active_tunnels.json"
+
+// TrustedHostKeysDirectory stores explicitly approved SSH host fingerprints.
+const TrustedHostKeysDirectory = "trusted-host-keys"
 
 // PrivateDirectoryMode and PrivateFileMode restrict credentials and profiles to the owner.
 const (
