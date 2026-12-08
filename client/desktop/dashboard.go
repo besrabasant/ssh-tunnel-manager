@@ -7,6 +7,7 @@ package desktop
 import (
 	"fmt"
 	"image/color"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -23,19 +24,20 @@ type dashboard struct {
 	window   fyne.Window
 	list     *fyne.Container
 	status   *widget.Label
+	plugins  *widget.Label
 	active   map[string]activeTunnel
 	loading  atomic.Bool
 	activity *activityIndicator
 }
 
 func newDashboard(window fyne.Window) *dashboard {
-	return &dashboard{window: window, list: container.NewVBox(), status: widget.NewLabel("Connecting to daemon…"), active: make(map[string]activeTunnel), activity: newActivityIndicator()}
+	return &dashboard{window: window, list: container.NewVBox(), status: widget.NewLabel("Connecting to daemon…"), plugins: widget.NewLabel("Plugins: loading…"), active: make(map[string]activeTunnel), activity: newActivityIndicator()}
 }
 
 // shell assembles the banner, profile workflow, keyboard guide, and minimum window size.
 func (d *dashboard) shell() fyne.CanvasObject {
 	profiles := container.NewVScroll(d.list)
-	header := container.NewVBox(comicHeader(), d.toolbar())
+	header := container.NewVBox(comicHeader(), d.toolbar(), container.NewPadded(d.plugins))
 	footer := widget.NewLabel(newProfileShortcutHint + "     " + refreshShortcutHint + "     Esc closes dialogs")
 	content := container.NewBorder(header, footer, nil, nil, profiles)
 	minimum := canvas.NewRectangle(color.NRGBA{})
@@ -94,10 +96,15 @@ func (d *dashboard) load(finish func()) {
 		fyne.Do(func() { d.status.SetText(err.Error()) })
 		return
 	}
-	fyne.Do(func() { d.render(entries, active) })
+	plugins, err := loadPlugins()
+	if err != nil {
+		fyne.Do(func() { d.status.SetText(err.Error()) })
+		return
+	}
+	fyne.Do(func() { d.render(entries, active, plugins) })
 }
 
-func (d *dashboard) render(entries []configmanager.Entry, active []activeTunnel) {
+func (d *dashboard) render(entries []configmanager.Entry, active []activeTunnel, plugins []pluginStatus) {
 	d.active = make(map[string]activeTunnel, len(active))
 	for _, tunnel := range active {
 		d.active[tunnel.Name] = tunnel
@@ -110,6 +117,22 @@ func (d *dashboard) render(entries []configmanager.Entry, active []activeTunnel)
 		d.list.Add(d.profileRow(entry))
 	}
 	d.status.SetText(fmt.Sprintf("%d profiles   /   %d active", len(entries), len(active)))
+	d.plugins.SetText(desktopPluginSummary(plugins))
+}
+
+func desktopPluginSummary(plugins []pluginStatus) string {
+	if len(plugins) == 0 {
+		return "Plugins: none loaded"
+	}
+	states := make([]string, 0, len(plugins))
+	for _, plugin := range plugins {
+		state := "STOPPED"
+		if plugin.Running {
+			state = "RUNNING"
+		}
+		states = append(states, plugin.ID+" · "+state)
+	}
+	return "Plugins: " + strings.Join(states, "   /   ")
 }
 
 // emptyState offers a clear create action when no tunnel profiles exist.

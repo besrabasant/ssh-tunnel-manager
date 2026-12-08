@@ -72,4 +72,4 @@ The sshtm loader requires a regular executable file that is not group or world w
 
 The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.json` from that directory. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
 
-Plugins are currently daemon-side extensions only. The TUI and desktop dashboards do not show installed plugins or provide plugin management controls.
+The TUI lists each discovered plugin and whether its process is running below the live tunnel metrics. The desktop dashboard shows the same plugin identities and process states below its toolbar. Both views refresh with daemon state. Plugin discovery happens when the daemon starts, so restart it after adding, removing, or upgrading a plugin. The dashboards show status only; install, remove, and configuration actions remain command-line operations.

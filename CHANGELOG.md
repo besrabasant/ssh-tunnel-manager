@@ -2,10 +2,11 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.10.0] - 2026-12-08
 
 ### Added
 - Add a hook-based tunnel plugin lifecycle and runtime loading for separately installed plugin processes.
+- Show loaded plugin identities and process status in the TUI and desktop dashboards.
 - Start Kubernetes forwards with their matching SSH profile, wait for listeners to bind, and close them with tunnel cleanup.
 
 ## [1.9.0] - 2026-12-07

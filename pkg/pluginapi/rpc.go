@@ -102,6 +102,9 @@ func (client *Client) Close() error {
 	return nil
 }
 
+// Running reports whether the external plugin process has exited.
+func (client *Client) Running() bool { return !client.process.Exited() }
+
 func waitHookReply(ctx context.Context, process *plugin.Client, call *rpc.Call) error {
 	select {
 	case <-ctx.Done():

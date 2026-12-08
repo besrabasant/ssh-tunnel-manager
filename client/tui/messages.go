@@ -12,7 +12,14 @@ import (
 type dataLoadedMsg struct {
 	configs []configmanager.Entry
 	active  map[string]Active
+	plugins []Plugin
 	err     error
+}
+
+// Plugin contains the daemon's view of one loaded tunnel plugin.
+type Plugin struct {
+	ID      string
+	Running bool
 }
 
 // actionKind identifies which configuration or tunnel operation completed.

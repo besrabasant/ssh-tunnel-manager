@@ -66,7 +66,7 @@ func (m *dashboardModel) View() tea.View {
 func (m *dashboardModel) dashboardView() string {
 	body := m.dashboardPanes()
 	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render("SSH Tunnel Manager"),
-		statusStyle.Render(dashboardMetricsSummary(m.active)), body, m.footerView())
+		statusStyle.Render(dashboardMetricsSummary(m.active)), pluginSummary(m.plugins), body, m.footerView())
 }
 
 // dashboardPanes adapts the dashboard to side-by-side or stacked terminal sizes.

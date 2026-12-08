@@ -51,6 +51,30 @@ func LoadActive() ([]Active, error) {
 	return out, nil
 }
 
+// LoadPlugins returns plugins discovered and monitored by the daemon.
+func LoadPlugins() ([]Plugin, error) {
+	c, cleanup, err := lib.CreateDaemonServiceClient()
+	if err != nil {
+		return nil, fmt.Errorf("rpc connect: %w", err)
+	}
+	defer cleanup()
+	ctx, cancel := context.WithTimeout(context.Background(), config.DashboardRequestTimeout)
+	defer cancel()
+	response, err := c.ListPlugins(ctx, &pb.ListPluginsRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("list plugins rpc: %w", err)
+	}
+	return mapPlugins(response.GetPlugins()), nil
+}
+
+func mapPlugins(plugins []*pb.PluginInfo) []Plugin {
+	result := make([]Plugin, 0, len(plugins))
+	for _, plugin := range plugins {
+		result = append(result, Plugin{ID: plugin.GetId(), Running: plugin.GetRunning()})
+	}
+	return result
+}
+
 func StartTunnel(name string, localPort int) (string, error) {
 	c, cleanup, err := lib.CreateDaemonServiceClient()
 	if err != nil {

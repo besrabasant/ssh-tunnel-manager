@@ -33,6 +33,14 @@ type TunnelPlugin interface {
 	TunnelHooks() TunnelHooks
 }
 
+// TunnelPluginStatus describes a plugin registered with the daemon.
+type TunnelPluginStatus struct {
+	// ID is the plugin identifier from its installation directory.
+	ID string
+	// Running reports whether the plugin process remains alive.
+	Running bool
+}
+
 type registeredTunnelPlugin struct {
 	id     string
 	hooks  TunnelHooks
@@ -89,4 +97,22 @@ func (registry *TunnelPluginRegistry) snapshot() []registeredTunnelPlugin {
 		return nil
 	}
 	return append([]registeredTunnelPlugin(nil), registry.plugins...)
+}
+
+// Statuses returns registered plugin identities and their process state.
+func (registry *TunnelPluginRegistry) Statuses() []TunnelPluginStatus {
+	plugins := registry.snapshot()
+	statuses := make([]TunnelPluginStatus, 0, len(plugins))
+	for _, registered := range plugins {
+		statuses = append(statuses, pluginStatus(registered))
+	}
+	return statuses
+}
+
+func pluginStatus(registered registeredTunnelPlugin) TunnelPluginStatus {
+	status := TunnelPluginStatus{ID: registered.id, Running: true}
+	if process, ok := registered.plugin.(interface{ Running() bool }); ok {
+		status.Running = process.Running()
+	}
+	return status
 }

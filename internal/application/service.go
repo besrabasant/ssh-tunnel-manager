@@ -51,3 +51,11 @@ func NewTunnelApplicationWithPlugins(profiles ProfileRepository, runtime TunnelR
 		restoreSlots:   make(chan struct{}, restoreAttemptConcurrency),
 	}
 }
+
+// ListTunnelPlugins reports plugins discovered when the daemon started.
+func (s *Service) ListTunnelPlugins(ctx context.Context) ([]TunnelPluginStatus, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return s.plugins.Statuses(), nil
+}
