@@ -43,6 +43,7 @@ type TunnelApplication interface {
 	StartTunnel(context.Context, string, int32) (string, error)
 	StopTunnel(context.Context, string, int32) (string, error)
 	ListActiveTunnels(context.Context) ([]domain.ActiveTunnel, error)
+	ListTunnelPlugins(context.Context) ([]TunnelPluginStatus, error)
 	RestoreTunnels(context.Context) error
 	PersistTunnels(context.Context) error
 	Shutdown()

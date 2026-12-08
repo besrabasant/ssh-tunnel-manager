@@ -6,6 +6,7 @@ package tui
 import (
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -19,6 +20,22 @@ func dashboardMetricsSummary(active map[string]Active) string {
 		openConnections += tunnel.OpenConnections
 	}
 	return fmt.Sprintf("Live: %d tunnels · %d open streams", len(active), openConnections)
+}
+
+// pluginSummary formats loaded plugin identities and their current process state.
+func pluginSummary(plugins []Plugin) string {
+	if len(plugins) == 0 {
+		return labelStyle.Render("Plugins: none loaded")
+	}
+	states := make([]string, 0, len(plugins))
+	for _, plugin := range plugins {
+		state := "stopped"
+		if plugin.Running {
+			state = "running"
+		}
+		states = append(states, plugin.ID+" ("+state+")")
+	}
+	return labelStyle.Render("Plugins: " + strings.Join(states, ", "))
 }
 
 // tunnelMetricsRows formats the runtime counters for one selected tunnel.

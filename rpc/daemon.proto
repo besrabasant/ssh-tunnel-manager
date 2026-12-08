@@ -30,6 +30,8 @@ service DaemonService {
   rpc ListActiveTunnels (ListActiveTunnelsRequest) returns (ListActiveTunnelsResponse) {}
 
   rpc ListActiveTunnelsJSON (ListActiveTunnelsJSONRequest) returns (ListActiveTunnelsJSONResponse) {}
+
+  rpc ListPlugins (ListPluginsRequest) returns (ListPluginsResponse) {}
 }
 
 message TunnelConfig {
@@ -140,6 +142,17 @@ message ListActiveTunnelsJSONRequest {}
 
 message ListActiveTunnelsJSONResponse {
   repeated ActiveTunnel tunnels = 1;
+}
+
+message ListPluginsRequest {}
+
+message PluginInfo {
+  string id = 1;
+  bool running = 2;
+}
+
+message ListPluginsResponse {
+  repeated PluginInfo plugins = 1;
 }
 
 message KillTunnelRequest {

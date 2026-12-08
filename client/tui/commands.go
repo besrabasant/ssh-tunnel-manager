@@ -25,11 +25,15 @@ func loadData() dataLoadedMsg {
 	if err != nil {
 		return dataLoadedMsg{err: err}
 	}
+	plugins, err := LoadPlugins()
+	if err != nil {
+		return dataLoadedMsg{err: err}
+	}
 	ports := make(map[string]Active, len(active))
 	for _, tunnel := range active {
 		ports[tunnel.Name] = tunnel
 	}
-	return dataLoadedMsg{configs: configs, active: ports}
+	return dataLoadedMsg{configs: configs, active: ports, plugins: plugins}
 }
 
 // refreshTickCmd schedules the next periodic refresh.

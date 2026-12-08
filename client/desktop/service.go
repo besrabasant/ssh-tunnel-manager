@@ -43,6 +43,33 @@ func loadActive() ([]activeTunnel, error) {
 	return mapActive(response.GetTunnels()), nil
 }
 
+type pluginStatus struct {
+	ID      string
+	Running bool
+}
+
+func loadPlugins() ([]pluginStatus, error) {
+	client, cleanup, ctx, cancel, err := daemonRequest(config.DashboardRequestTimeout)
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
+	defer cancel()
+	response, err := client.ListPlugins(ctx, &pb.ListPluginsRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("list plugins: %w", err)
+	}
+	return mapPlugins(response.GetPlugins()), nil
+}
+
+func mapPlugins(plugins []*pb.PluginInfo) []pluginStatus {
+	statuses := make([]pluginStatus, 0, len(plugins))
+	for _, plugin := range plugins {
+		statuses = append(statuses, pluginStatus{ID: plugin.GetId(), Running: plugin.GetRunning()})
+	}
+	return statuses
+}
+
 func mapActive(tunnels []*pb.ActiveTunnel) []activeTunnel {
 	active := make([]activeTunnel, 0, len(tunnels))
 	for _, item := range tunnels {

@@ -1,9 +1,10 @@
-sshtm (1.9.0-1) unstable; urgency=medium
+sshtm (1.10.0-1) unstable; urgency=medium
 
-  * Show progress feedback for desktop refresh, tunnel, profile, and host-trust actions.
-  * Avoid spinner flicker during automatic background refreshes.
+  * Add hook-based tunnel lifecycle plugins as separate daemon-managed processes.
+  * Show loaded plugin identities and process status in the TUI and desktop dashboards.
+  * Support Kubernetes forwarding through tunnel lifecycle plugins.
 
- -- Basant Besra <besrabasant@gmail.com>  Mon, 07 Dec 2026 12:47:28 +0530
+ -- Basant Besra <besrabasant@gmail.com>  Tue, 08 Dec 2026 09:39:54 +0530
 
 sshtm (1.8.0-1) unstable; urgency=medium
 

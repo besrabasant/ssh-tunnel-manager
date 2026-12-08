@@ -104,3 +104,15 @@ func (s *server) ListActiveTunnels(ctx context.Context, req *rpc.ListActiveTunne
 func (s *server) ListActiveTunnelsJSON(ctx context.Context, req *rpc.ListActiveTunnelsJSONRequest) (*rpc.ListActiveTunnelsJSONResponse, error) {
 	return tasks.ListActiveTunnelsJSONTask(ctx, req, s.service)
 }
+
+func (s *server) ListPlugins(ctx context.Context, _ *rpc.ListPluginsRequest) (*rpc.ListPluginsResponse, error) {
+	plugins, err := s.service.ListTunnelPlugins(ctx)
+	if err != nil {
+		return nil, err
+	}
+	response := &rpc.ListPluginsResponse{Plugins: make([]*rpc.PluginInfo, 0, len(plugins))}
+	for _, plugin := range plugins {
+		response.Plugins = append(response.Plugins, &rpc.PluginInfo{Id: plugin.ID, Running: plugin.Running})
+	}
+	return response, nil
+}

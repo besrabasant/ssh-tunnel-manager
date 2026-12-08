@@ -17,6 +17,7 @@ import (
 type dashboardModel struct {
 	configs       []configmanager.Entry
 	active        map[string]Active
+	plugins       []Plugin
 	list          list.Model
 	form          *huh.Form
 	picker        *keyFilePickerModel
@@ -146,7 +147,7 @@ func (m *dashboardModel) applyLoadedData(msg dataLoadedMsg) (tea.Model, tea.Cmd)
 		m.status = "Ready"
 	}
 	m.statusErr = false
-	m.configs, m.active = msg.configs, msg.active
+	m.configs, m.active, m.plugins = msg.configs, msg.active, msg.plugins
 	return m, m.list.SetItems(m.listItems())
 }
 
