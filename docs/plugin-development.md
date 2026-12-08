@@ -13,10 +13,13 @@ For the k10ls plugin's profile configuration, see [Tunnel plugins](plugins.md).
 | `HookBeforeStop` | Before sshtm asks the runtime to stop the tunnel. Plugins run in registration order. | The stop still proceeds; sshtm returns the hook error with the stop result. |
 | `HookAfterStop` | After the runtime has stopped the tunnel. Plugins run in reverse order. | The tunnel remains stopped; sshtm returns the hook error with the stop result. |
 | `HookFailure` | When a start is rolled back or a stop attempt leaves the tunnel active. Plugins run in reverse order. | Failure-hook errors are ignored so they do not replace the original operation error. |
+| `HookStatus` | When a dashboard refreshes plugin connection details. | A status error is shown in the dashboard and does not change tunnel state. |
 
 If a runtime stop fails and the tunnel remains active, sshtm retains the hook session so a later stop can retry. It sends `HookFailure` and does not send `HookAfterStop` for that attempt. During daemon shutdown, hook cleanup gets a shared 10-second timeout before sshtm terminates plugin processes.
 
 Each hook request contains a `pluginapi.TunnelSession` with the SSH profile name, requested local port, active local port, and active listen address. `HookRequest.Cause` contains related error text for failure and after-stop events. Hooks receive a context; if it expires, sshtm terminates that plugin process.
+
+Plugins may optionally implement `pluginapi.ConnectionStatusProvider`. sshtm sends `HookStatus` and displays the returned profile, Kubernetes context, resource, namespace, local bind address and port, target port, and connection state. Status responses should report active connections and must not include kubeconfig paths, credentials, or other secrets. Plugins that do not implement the provider continue to work and appear without connection rows.
 
 ## Implement a plugin
 
@@ -70,6 +73,6 @@ go build -C cmd/sshtm-plugin-k10ls \
 
 The sshtm loader requires a regular executable file that is not group or world writable. It restricts plugin directories to mode `0700`. Restart the daemon after adding, removing, or upgrading a plugin; discovery currently happens at daemon startup.
 
-The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.json` from that directory. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
+The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.toml` from that directory. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
 
-The TUI lists each discovered plugin and whether its process is running below the live tunnel metrics. The desktop dashboard shows the same plugin identities and process states below its toolbar. Both views refresh with daemon state. Plugin discovery happens when the daemon starts, so restart it after adding, removing, or upgrading a plugin. The dashboards show status only; install, remove, and configuration actions remain command-line operations.
+The TUI lists each discovered plugin, its process state, and connection details below the live tunnel metrics. The desktop dashboard shows the same details below its toolbar. Both views refresh with daemon state. Plugin discovery happens when the daemon starts, so restart it after adding, removing, or upgrading a plugin. Install, remove, and configuration actions remain command-line operations.

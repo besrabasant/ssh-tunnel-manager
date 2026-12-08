@@ -47,6 +47,35 @@ func (plugin *externalPlugin) onFailure(ctx context.Context, session *applicatio
 	_ = plugin.invoke(ctx, pluginapi.HookFailure, session, cause)
 }
 
+// ConnectionStatuses requests active connection details through the plugin status hook.
+func (plugin *externalPlugin) ConnectionStatuses(ctx context.Context) ([]application.TunnelConnectionStatus, error) {
+	connections, err := plugin.client.ConnectionStatuses(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return mapConnectionStatuses(connections), nil
+}
+
+// mapConnectionStatuses adapts plugin SDK connection records to application values.
+func mapConnectionStatuses(connections []pluginapi.ConnectionStatus) []application.TunnelConnectionStatus {
+	statuses := make([]application.TunnelConnectionStatus, 0, len(connections))
+	for _, connection := range connections {
+		statuses = append(statuses, mapConnectionStatus(connection))
+	}
+	return statuses
+}
+
+// mapConnectionStatus converts one plugin SDK record to the application status model.
+func mapConnectionStatus(connection pluginapi.ConnectionStatus) application.TunnelConnectionStatus {
+	return application.TunnelConnectionStatus{
+		ProfileName: connection.ProfileName, ContextName: connection.ContextName,
+		Namespace: connection.Namespace, ResourceKind: string(connection.ResourceKind),
+		ResourceName: connection.ResourceName, Address: connection.Address,
+		LocalPort: connection.LocalPort, RemotePort: connection.RemotePort,
+		State: application.TunnelConnectionState(connection.State),
+	}
+}
+
 func (plugin *externalPlugin) invoke(ctx context.Context, hook pluginapi.Hook, session *application.TunnelSession, cause error) error {
 	return plugin.client.HandleHook(ctx, pluginapi.HookRequest{Hook: hook, Session: pluginSession(session), Cause: errorText(cause)})
 }

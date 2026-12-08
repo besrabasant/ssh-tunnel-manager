@@ -1175,6 +1175,8 @@ type PluginInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Running       bool                   `protobuf:"varint,2,opt,name=running,proto3" json:"running,omitempty"`
+	Connections   []*PluginConnection    `protobuf:"bytes,3,rep,name=connections,proto3" json:"connections,omitempty"`
+	DetailsError  string                 `protobuf:"bytes,4,opt,name=details_error,json=detailsError,proto3" json:"details_error,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1223,6 +1225,128 @@ func (x *PluginInfo) GetRunning() bool {
 	return false
 }
 
+func (x *PluginInfo) GetConnections() []*PluginConnection {
+	if x != nil {
+		return x.Connections
+	}
+	return nil
+}
+
+func (x *PluginInfo) GetDetailsError() string {
+	if x != nil {
+		return x.DetailsError
+	}
+	return ""
+}
+
+type PluginConnection struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProfileName   string                 `protobuf:"bytes,1,opt,name=profile_name,json=profileName,proto3" json:"profile_name,omitempty"`
+	ContextName   string                 `protobuf:"bytes,2,opt,name=context_name,json=contextName,proto3" json:"context_name,omitempty"`
+	Namespace     string                 `protobuf:"bytes,3,opt,name=namespace,proto3" json:"namespace,omitempty"`
+	ResourceKind  string                 `protobuf:"bytes,4,opt,name=resource_kind,json=resourceKind,proto3" json:"resource_kind,omitempty"`
+	ResourceName  string                 `protobuf:"bytes,5,opt,name=resource_name,json=resourceName,proto3" json:"resource_name,omitempty"`
+	Address       string                 `protobuf:"bytes,6,opt,name=address,proto3" json:"address,omitempty"`
+	LocalPort     string                 `protobuf:"bytes,7,opt,name=local_port,json=localPort,proto3" json:"local_port,omitempty"`
+	RemotePort    string                 `protobuf:"bytes,8,opt,name=remote_port,json=remotePort,proto3" json:"remote_port,omitempty"`
+	State         string                 `protobuf:"bytes,9,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PluginConnection) Reset() {
+	*x = PluginConnection{}
+	mi := &file_rpc_daemon_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PluginConnection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PluginConnection) ProtoMessage() {}
+
+func (x *PluginConnection) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_daemon_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PluginConnection.ProtoReflect.Descriptor instead.
+func (*PluginConnection) Descriptor() ([]byte, []int) {
+	return file_rpc_daemon_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *PluginConnection) GetProfileName() string {
+	if x != nil {
+		return x.ProfileName
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetContextName() string {
+	if x != nil {
+		return x.ContextName
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetNamespace() string {
+	if x != nil {
+		return x.Namespace
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetResourceKind() string {
+	if x != nil {
+		return x.ResourceKind
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetResourceName() string {
+	if x != nil {
+		return x.ResourceName
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetLocalPort() string {
+	if x != nil {
+		return x.LocalPort
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetRemotePort() string {
+	if x != nil {
+		return x.RemotePort
+	}
+	return ""
+}
+
+func (x *PluginConnection) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
 type ListPluginsResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Plugins       []*PluginInfo          `protobuf:"bytes,1,rep,name=plugins,proto3" json:"plugins,omitempty"`
@@ -1232,7 +1356,7 @@ type ListPluginsResponse struct {
 
 func (x *ListPluginsResponse) Reset() {
 	*x = ListPluginsResponse{}
-	mi := &file_rpc_daemon_proto_msgTypes[21]
+	mi := &file_rpc_daemon_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1244,7 +1368,7 @@ func (x *ListPluginsResponse) String() string {
 func (*ListPluginsResponse) ProtoMessage() {}
 
 func (x *ListPluginsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_daemon_proto_msgTypes[21]
+	mi := &file_rpc_daemon_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1257,7 +1381,7 @@ func (x *ListPluginsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPluginsResponse.ProtoReflect.Descriptor instead.
 func (*ListPluginsResponse) Descriptor() ([]byte, []int) {
-	return file_rpc_daemon_proto_rawDescGZIP(), []int{21}
+	return file_rpc_daemon_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ListPluginsResponse) GetPlugins() []*PluginInfo {
@@ -1277,7 +1401,7 @@ type KillTunnelRequest struct {
 
 func (x *KillTunnelRequest) Reset() {
 	*x = KillTunnelRequest{}
-	mi := &file_rpc_daemon_proto_msgTypes[22]
+	mi := &file_rpc_daemon_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1289,7 +1413,7 @@ func (x *KillTunnelRequest) String() string {
 func (*KillTunnelRequest) ProtoMessage() {}
 
 func (x *KillTunnelRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_daemon_proto_msgTypes[22]
+	mi := &file_rpc_daemon_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1302,7 +1426,7 @@ func (x *KillTunnelRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KillTunnelRequest.ProtoReflect.Descriptor instead.
 func (*KillTunnelRequest) Descriptor() ([]byte, []int) {
-	return file_rpc_daemon_proto_rawDescGZIP(), []int{22}
+	return file_rpc_daemon_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *KillTunnelRequest) GetConfigName() string {
@@ -1330,7 +1454,7 @@ type KillTunnelResponse struct {
 
 func (x *KillTunnelResponse) Reset() {
 	*x = KillTunnelResponse{}
-	mi := &file_rpc_daemon_proto_msgTypes[23]
+	mi := &file_rpc_daemon_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1342,7 +1466,7 @@ func (x *KillTunnelResponse) String() string {
 func (*KillTunnelResponse) ProtoMessage() {}
 
 func (x *KillTunnelResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rpc_daemon_proto_msgTypes[23]
+	mi := &file_rpc_daemon_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1355,7 +1479,7 @@ func (x *KillTunnelResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KillTunnelResponse.ProtoReflect.Descriptor instead.
 func (*KillTunnelResponse) Descriptor() ([]byte, []int) {
-	return file_rpc_daemon_proto_rawDescGZIP(), []int{23}
+	return file_rpc_daemon_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *KillTunnelResponse) GetResult() string {
@@ -1460,11 +1584,25 @@ const file_rpc_daemon_proto_rawDesc = "" +
 	"\x1cListActiveTunnelsJSONRequest\"O\n" +
 	"\x1dListActiveTunnelsJSONResponse\x12.\n" +
 	"\atunnels\x18\x01 \x03(\v2\x14.daemon.ActiveTunnelR\atunnels\"\x14\n" +
-	"\x12ListPluginsRequest\"6\n" +
+	"\x12ListPluginsRequest\"\x97\x01\n" +
 	"\n" +
 	"PluginInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
-	"\arunning\x18\x02 \x01(\bR\arunning\"C\n" +
+	"\arunning\x18\x02 \x01(\bR\arunning\x12:\n" +
+	"\vconnections\x18\x03 \x03(\v2\x18.daemon.PluginConnectionR\vconnections\x12#\n" +
+	"\rdetails_error\x18\x04 \x01(\tR\fdetailsError\"\xb0\x02\n" +
+	"\x10PluginConnection\x12!\n" +
+	"\fprofile_name\x18\x01 \x01(\tR\vprofileName\x12!\n" +
+	"\fcontext_name\x18\x02 \x01(\tR\vcontextName\x12\x1c\n" +
+	"\tnamespace\x18\x03 \x01(\tR\tnamespace\x12#\n" +
+	"\rresource_kind\x18\x04 \x01(\tR\fresourceKind\x12#\n" +
+	"\rresource_name\x18\x05 \x01(\tR\fresourceName\x12\x18\n" +
+	"\aaddress\x18\x06 \x01(\tR\aaddress\x12\x1d\n" +
+	"\n" +
+	"local_port\x18\a \x01(\tR\tlocalPort\x12\x1f\n" +
+	"\vremote_port\x18\b \x01(\tR\n" +
+	"remotePort\x12\x14\n" +
+	"\x05state\x18\t \x01(\tR\x05state\"C\n" +
 	"\x13ListPluginsResponse\x12,\n" +
 	"\aplugins\x18\x01 \x03(\v2\x12.daemon.PluginInfoR\aplugins\"S\n" +
 	"\x11KillTunnelRequest\x12\x1f\n" +
@@ -1510,7 +1648,7 @@ func file_rpc_daemon_proto_rawDescGZIP() []byte {
 }
 
 var file_rpc_daemon_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_rpc_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_rpc_daemon_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
 var file_rpc_daemon_proto_goTypes = []any{
 	(ResponseStatus)(0),                      // 0: daemon.ResponseStatus
 	(*TunnelConfig)(nil),                     // 1: daemon.TunnelConfig
@@ -1534,9 +1672,10 @@ var file_rpc_daemon_proto_goTypes = []any{
 	(*ListActiveTunnelsJSONResponse)(nil),    // 19: daemon.ListActiveTunnelsJSONResponse
 	(*ListPluginsRequest)(nil),               // 20: daemon.ListPluginsRequest
 	(*PluginInfo)(nil),                       // 21: daemon.PluginInfo
-	(*ListPluginsResponse)(nil),              // 22: daemon.ListPluginsResponse
-	(*KillTunnelRequest)(nil),                // 23: daemon.KillTunnelRequest
-	(*KillTunnelResponse)(nil),               // 24: daemon.KillTunnelResponse
+	(*PluginConnection)(nil),                 // 22: daemon.PluginConnection
+	(*ListPluginsResponse)(nil),              // 23: daemon.ListPluginsResponse
+	(*KillTunnelRequest)(nil),                // 24: daemon.KillTunnelRequest
+	(*KillTunnelResponse)(nil),               // 25: daemon.KillTunnelResponse
 }
 var file_rpc_daemon_proto_depIdxs = []int32{
 	1,  // 0: daemon.ListConfigurationsResponse.configs:type_name -> daemon.TunnelConfig
@@ -1552,41 +1691,42 @@ var file_rpc_daemon_proto_depIdxs = []int32{
 	0,  // 10: daemon.StartTunnelResponse.status:type_name -> daemon.ResponseStatus
 	17, // 11: daemon.ListActiveTunnelsResponse.tunnels:type_name -> daemon.ActiveTunnel
 	17, // 12: daemon.ListActiveTunnelsJSONResponse.tunnels:type_name -> daemon.ActiveTunnel
-	21, // 13: daemon.ListPluginsResponse.plugins:type_name -> daemon.PluginInfo
-	0,  // 14: daemon.KillTunnelResponse.status:type_name -> daemon.ResponseStatus
-	2,  // 15: daemon.DaemonService.ListConfigurations:input_type -> daemon.ListConfigurationsRequest
-	4,  // 16: daemon.DaemonService.ListConfigurationsJSON:input_type -> daemon.ListConfigurationsJSONRequest
-	7,  // 17: daemon.DaemonService.AddConfiguration:input_type -> daemon.AddOrUpdateConfigurationRequest
-	7,  // 18: daemon.DaemonService.AddConfigurationJSON:input_type -> daemon.AddOrUpdateConfigurationRequest
-	7,  // 19: daemon.DaemonService.UpdateConfiguration:input_type -> daemon.AddOrUpdateConfigurationRequest
-	7,  // 20: daemon.DaemonService.UpdateConfigurationJSON:input_type -> daemon.AddOrUpdateConfigurationRequest
-	9,  // 21: daemon.DaemonService.FetchConfiguration:input_type -> daemon.FetchConfigurationRequest
-	11, // 22: daemon.DaemonService.DeleteConfiguration:input_type -> daemon.DeleteConfigurationRequest
-	11, // 23: daemon.DaemonService.DeleteConfigurationJSON:input_type -> daemon.DeleteConfigurationRequest
-	13, // 24: daemon.DaemonService.StartTunnel:input_type -> daemon.StartTunnelRequest
-	23, // 25: daemon.DaemonService.KillTunnel:input_type -> daemon.KillTunnelRequest
-	15, // 26: daemon.DaemonService.ListActiveTunnels:input_type -> daemon.ListActiveTunnelsRequest
-	18, // 27: daemon.DaemonService.ListActiveTunnelsJSON:input_type -> daemon.ListActiveTunnelsJSONRequest
-	20, // 28: daemon.DaemonService.ListPlugins:input_type -> daemon.ListPluginsRequest
-	3,  // 29: daemon.DaemonService.ListConfigurations:output_type -> daemon.ListConfigurationsResponse
-	5,  // 30: daemon.DaemonService.ListConfigurationsJSON:output_type -> daemon.ListConfigurationsJSONResponse
-	8,  // 31: daemon.DaemonService.AddConfiguration:output_type -> daemon.AddOrUpdateConfigurationResponse
-	6,  // 32: daemon.DaemonService.AddConfigurationJSON:output_type -> daemon.MutationResponse
-	8,  // 33: daemon.DaemonService.UpdateConfiguration:output_type -> daemon.AddOrUpdateConfigurationResponse
-	6,  // 34: daemon.DaemonService.UpdateConfigurationJSON:output_type -> daemon.MutationResponse
-	10, // 35: daemon.DaemonService.FetchConfiguration:output_type -> daemon.FetchConfigurationResponse
-	12, // 36: daemon.DaemonService.DeleteConfiguration:output_type -> daemon.DeleteConfigurationResponse
-	6,  // 37: daemon.DaemonService.DeleteConfigurationJSON:output_type -> daemon.MutationResponse
-	14, // 38: daemon.DaemonService.StartTunnel:output_type -> daemon.StartTunnelResponse
-	24, // 39: daemon.DaemonService.KillTunnel:output_type -> daemon.KillTunnelResponse
-	16, // 40: daemon.DaemonService.ListActiveTunnels:output_type -> daemon.ListActiveTunnelsResponse
-	19, // 41: daemon.DaemonService.ListActiveTunnelsJSON:output_type -> daemon.ListActiveTunnelsJSONResponse
-	22, // 42: daemon.DaemonService.ListPlugins:output_type -> daemon.ListPluginsResponse
-	29, // [29:43] is the sub-list for method output_type
-	15, // [15:29] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	22, // 13: daemon.PluginInfo.connections:type_name -> daemon.PluginConnection
+	21, // 14: daemon.ListPluginsResponse.plugins:type_name -> daemon.PluginInfo
+	0,  // 15: daemon.KillTunnelResponse.status:type_name -> daemon.ResponseStatus
+	2,  // 16: daemon.DaemonService.ListConfigurations:input_type -> daemon.ListConfigurationsRequest
+	4,  // 17: daemon.DaemonService.ListConfigurationsJSON:input_type -> daemon.ListConfigurationsJSONRequest
+	7,  // 18: daemon.DaemonService.AddConfiguration:input_type -> daemon.AddOrUpdateConfigurationRequest
+	7,  // 19: daemon.DaemonService.AddConfigurationJSON:input_type -> daemon.AddOrUpdateConfigurationRequest
+	7,  // 20: daemon.DaemonService.UpdateConfiguration:input_type -> daemon.AddOrUpdateConfigurationRequest
+	7,  // 21: daemon.DaemonService.UpdateConfigurationJSON:input_type -> daemon.AddOrUpdateConfigurationRequest
+	9,  // 22: daemon.DaemonService.FetchConfiguration:input_type -> daemon.FetchConfigurationRequest
+	11, // 23: daemon.DaemonService.DeleteConfiguration:input_type -> daemon.DeleteConfigurationRequest
+	11, // 24: daemon.DaemonService.DeleteConfigurationJSON:input_type -> daemon.DeleteConfigurationRequest
+	13, // 25: daemon.DaemonService.StartTunnel:input_type -> daemon.StartTunnelRequest
+	24, // 26: daemon.DaemonService.KillTunnel:input_type -> daemon.KillTunnelRequest
+	15, // 27: daemon.DaemonService.ListActiveTunnels:input_type -> daemon.ListActiveTunnelsRequest
+	18, // 28: daemon.DaemonService.ListActiveTunnelsJSON:input_type -> daemon.ListActiveTunnelsJSONRequest
+	20, // 29: daemon.DaemonService.ListPlugins:input_type -> daemon.ListPluginsRequest
+	3,  // 30: daemon.DaemonService.ListConfigurations:output_type -> daemon.ListConfigurationsResponse
+	5,  // 31: daemon.DaemonService.ListConfigurationsJSON:output_type -> daemon.ListConfigurationsJSONResponse
+	8,  // 32: daemon.DaemonService.AddConfiguration:output_type -> daemon.AddOrUpdateConfigurationResponse
+	6,  // 33: daemon.DaemonService.AddConfigurationJSON:output_type -> daemon.MutationResponse
+	8,  // 34: daemon.DaemonService.UpdateConfiguration:output_type -> daemon.AddOrUpdateConfigurationResponse
+	6,  // 35: daemon.DaemonService.UpdateConfigurationJSON:output_type -> daemon.MutationResponse
+	10, // 36: daemon.DaemonService.FetchConfiguration:output_type -> daemon.FetchConfigurationResponse
+	12, // 37: daemon.DaemonService.DeleteConfiguration:output_type -> daemon.DeleteConfigurationResponse
+	6,  // 38: daemon.DaemonService.DeleteConfigurationJSON:output_type -> daemon.MutationResponse
+	14, // 39: daemon.DaemonService.StartTunnel:output_type -> daemon.StartTunnelResponse
+	25, // 40: daemon.DaemonService.KillTunnel:output_type -> daemon.KillTunnelResponse
+	16, // 41: daemon.DaemonService.ListActiveTunnels:output_type -> daemon.ListActiveTunnelsResponse
+	19, // 42: daemon.DaemonService.ListActiveTunnelsJSON:output_type -> daemon.ListActiveTunnelsJSONResponse
+	23, // 43: daemon.DaemonService.ListPlugins:output_type -> daemon.ListPluginsResponse
+	30, // [30:44] is the sub-list for method output_type
+	16, // [16:30] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_rpc_daemon_proto_init() }
@@ -1600,7 +1740,7 @@ func file_rpc_daemon_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rpc_daemon_proto_rawDesc), len(file_rpc_daemon_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   24,
+			NumMessages:   25,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

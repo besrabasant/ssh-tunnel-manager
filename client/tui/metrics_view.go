@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/besrabasant/ssh-tunnel-manager/client/formatters"
 )
 
 // bytesPerUnit is the factor between successive binary byte units.
@@ -25,17 +27,55 @@ func dashboardMetricsSummary(active map[string]Active) string {
 // pluginSummary formats loaded plugin identities and their current process state.
 func pluginSummary(plugins []Plugin) string {
 	if len(plugins) == 0 {
-		return labelStyle.Render("Plugins: none loaded")
+		return titleStyle.Render("Plugins") + "\n" + labelStyle.Render("None loaded")
 	}
-	states := make([]string, 0, len(plugins))
+	rows := make([]string, 0, len(plugins))
 	for _, plugin := range plugins {
-		state := "stopped"
-		if plugin.Running {
-			state = "running"
-		}
-		states = append(states, plugin.ID+" ("+state+")")
+		rows = append(rows, pluginStatusLine(plugin))
+		rows = append(rows, pluginConnectionLines(plugin)...)
 	}
-	return labelStyle.Render("Plugins: " + strings.Join(states, ", "))
+	return titleStyle.Render("Plugins") + "\n" + strings.Join(rows, "\n")
+}
+
+// pluginStatusLine formats the plugin identity and process state.
+func pluginStatusLine(plugin Plugin) string {
+	state := errorStyle.Render("● STOPPED")
+	if plugin.Running {
+		state = runningTunnelStyle.Render("● RUNNING")
+	}
+	return pluginNameStyle.Render(plugin.ID) + "  " + state
+}
+
+// pluginConnectionLines formats plugin details or a concise status explanation.
+func pluginConnectionLines(plugin Plugin) []string {
+	if plugin.DetailsError != "" {
+		return []string{errorStyle.Render("  Details unavailable: " + plugin.DetailsError)}
+	}
+	if len(plugin.Connections) == 0 {
+		return []string{labelStyle.Render("  No active forwards")}
+	}
+	return renderPluginConnections(plugin.Connections)
+}
+
+// renderPluginConnections formats each plugin-managed connection for the TUI.
+func renderPluginConnections(connections []PluginConnection) []string {
+	rows := make([]string, 0, len(connections))
+	for _, connection := range connections {
+		rows = append(rows, pluginConnectionLine(connection))
+	}
+	return rows
+}
+
+// pluginConnectionLine formats one local listener and Kubernetes target.
+func pluginConnectionLine(connection PluginConnection) string {
+	details := formatters.PluginConnectionDetails(connection.ProfileName, connection.ContextName,
+		connection.Namespace, connection.ResourceKind, connection.ResourceName,
+		connection.Address, connection.LocalPort, connection.RemotePort)
+	state := labelStyle
+	if connection.State == "running" {
+		state = runningTunnelStyle
+	}
+	return "  " + labelStyle.Render(details) + "  " + state.Render(strings.ToUpper(connection.State))
 }
 
 // tunnelMetricsRows formats the runtime counters for one selected tunnel.

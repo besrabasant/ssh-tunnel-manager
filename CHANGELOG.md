@@ -9,6 +9,11 @@ All notable changes to this project will be documented in this file. The format 
 - Show loaded plugin identities and process status in the TUI and desktop dashboards.
 - Start Kubernetes forwards with their matching SSH profile, wait for listeners to bind, and close them with tunnel cleanup.
 
+## [1.10.1] - 2026-12-08
+
+### Added
+- Show running plugin-managed port forwards in the selected tunnel's details, with distinct colors for the plugin, endpoints, and running state.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added

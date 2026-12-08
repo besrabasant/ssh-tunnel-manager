@@ -70,9 +70,29 @@ func LoadPlugins() ([]Plugin, error) {
 func mapPlugins(plugins []*pb.PluginInfo) []Plugin {
 	result := make([]Plugin, 0, len(plugins))
 	for _, plugin := range plugins {
-		result = append(result, Plugin{ID: plugin.GetId(), Running: plugin.GetRunning()})
+		result = append(result, mapPlugin(plugin))
 	}
 	return result
+}
+
+// mapPlugin adapts one daemon plugin record for the TUI model.
+func mapPlugin(plugin *pb.PluginInfo) Plugin {
+	status := Plugin{ID: plugin.GetId(), Running: plugin.GetRunning(), DetailsError: plugin.GetDetailsError()}
+	for _, connection := range plugin.GetConnections() {
+		status.Connections = append(status.Connections, mapPluginConnection(connection))
+	}
+	return status
+}
+
+// mapPluginConnection converts one protobuf connection to the TUI model.
+func mapPluginConnection(connection *pb.PluginConnection) PluginConnection {
+	return PluginConnection{
+		ProfileName: connection.GetProfileName(), ContextName: connection.GetContextName(),
+		Namespace: connection.GetNamespace(), ResourceKind: connection.GetResourceKind(),
+		ResourceName: connection.GetResourceName(), Address: connection.GetAddress(),
+		LocalPort: connection.GetLocalPort(), RemotePort: connection.GetRemotePort(),
+		State: connection.GetState(),
+	}
 }
 
 func StartTunnel(name string, localPort int) (string, error) {

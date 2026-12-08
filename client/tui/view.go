@@ -18,6 +18,7 @@ import (
 
 const (
 	tuiTitleColor       = "81"
+	tuiPluginColor      = "213" // Bright magenta distinguishes plugin names.
 	tuiLabelColor       = "245"
 	tuiValueColor       = "252"
 	tuiBorderColor      = "240"
@@ -38,6 +39,7 @@ const (
 
 var (
 	titleStyle         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(tuiTitleColor))
+	pluginNameStyle    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color(tuiPluginColor))
 	labelStyle         = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiLabelColor))
 	valueStyle         = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiValueColor))
 	runningTunnelStyle = lipgloss.NewStyle().Foreground(lipgloss.Color(tuiStatusColor))
@@ -66,7 +68,7 @@ func (m *dashboardModel) View() tea.View {
 func (m *dashboardModel) dashboardView() string {
 	body := m.dashboardPanes()
 	return lipgloss.JoinVertical(lipgloss.Left, titleStyle.Render("SSH Tunnel Manager"),
-		statusStyle.Render(dashboardMetricsSummary(m.active)), pluginSummary(m.plugins), body, m.footerView())
+		statusStyle.Render(dashboardMetricsSummary(m.active)), pluginSummary(m.plugins), " ", body, m.footerView())
 }
 
 // dashboardPanes adapts the dashboard to side-by-side or stacked terminal sizes.
@@ -97,7 +99,11 @@ func (m *dashboardModel) detailsView() string {
 	if !ok {
 		return "Select a configuration to see its details."
 	}
-	return profileDetails(entry, m.active[entry.Name])
+	details := profileDetails(entry, m.active[entry.Name])
+	if pluginDetails := m.activePluginForwardDetails(entry.Name); pluginDetails != "" {
+		details += "\n\n" + pluginDetails
+	}
+	return details
 }
 
 // profileDetails formats a profile without exposing private key contents.

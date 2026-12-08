@@ -149,6 +149,20 @@ message ListPluginsRequest {}
 message PluginInfo {
   string id = 1;
   bool running = 2;
+  repeated PluginConnection connections = 3;
+  string details_error = 4;
+}
+
+message PluginConnection {
+  string profile_name = 1;
+  string context_name = 2;
+  string namespace = 3;
+  string resource_kind = 4;
+  string resource_name = 5;
+  string address = 6;
+  string local_port = 7;
+  string remote_port = 8;
+  string state = 9;
 }
 
 message ListPluginsResponse {

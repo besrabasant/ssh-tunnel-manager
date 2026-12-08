@@ -55,9 +55,27 @@ func dispensePlugin(client *plugin.Client) (*rpcClient, error) {
 }
 
 func (server *rpcServer) HandleHook(request HookRequest, reply *HookReply) error {
+	if request.Hook == HookStatus {
+		return server.status(reply)
+	}
 	if err := server.implementation.HandleHook(context.Background(), request); err != nil {
 		reply.Message = err.Error()
 	}
+	return nil
+}
+
+// status dispatches HookStatus to plugins that implement ConnectionStatusProvider.
+func (server *rpcServer) status(reply *HookReply) error {
+	provider, ok := server.implementation.(ConnectionStatusProvider)
+	if !ok {
+		return nil
+	}
+	connections, err := provider.ConnectionStatuses(context.Background())
+	if err != nil {
+		reply.Message = err.Error()
+		return nil
+	}
+	reply.Connections = connections
 	return nil
 }
 

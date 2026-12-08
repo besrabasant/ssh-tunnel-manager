@@ -44,8 +44,22 @@ func loadActive() ([]activeTunnel, error) {
 }
 
 type pluginStatus struct {
-	ID      string
-	Running bool
+	ID           string
+	Running      bool
+	Connections  []pluginConnection
+	DetailsError string
+}
+
+type pluginConnection struct {
+	ProfileName  string
+	ContextName  string
+	Namespace    string
+	ResourceKind string
+	ResourceName string
+	Address      string
+	LocalPort    string
+	RemotePort   string
+	State        string
 }
 
 func loadPlugins() ([]pluginStatus, error) {
@@ -65,9 +79,29 @@ func loadPlugins() ([]pluginStatus, error) {
 func mapPlugins(plugins []*pb.PluginInfo) []pluginStatus {
 	statuses := make([]pluginStatus, 0, len(plugins))
 	for _, plugin := range plugins {
-		statuses = append(statuses, pluginStatus{ID: plugin.GetId(), Running: plugin.GetRunning()})
+		statuses = append(statuses, mapPlugin(plugin))
 	}
 	return statuses
+}
+
+// mapPlugin adapts one daemon plugin record for the desktop dashboard.
+func mapPlugin(plugin *pb.PluginInfo) pluginStatus {
+	status := pluginStatus{ID: plugin.GetId(), Running: plugin.GetRunning(), DetailsError: plugin.GetDetailsError()}
+	for _, connection := range plugin.GetConnections() {
+		status.Connections = append(status.Connections, mapPluginConnection(connection))
+	}
+	return status
+}
+
+// mapPluginConnection converts one protobuf connection to the desktop model.
+func mapPluginConnection(connection *pb.PluginConnection) pluginConnection {
+	return pluginConnection{
+		ProfileName: connection.GetProfileName(), ContextName: connection.GetContextName(),
+		Namespace: connection.GetNamespace(), ResourceKind: connection.GetResourceKind(),
+		ResourceName: connection.GetResourceName(), Address: connection.GetAddress(),
+		LocalPort: connection.GetLocalPort(), RemotePort: connection.GetRemotePort(),
+		State: connection.GetState(),
+	}
 }
 
 func mapActive(tunnels []*pb.ActiveTunnel) []activeTunnel {
