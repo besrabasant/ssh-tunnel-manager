@@ -6,6 +6,7 @@ package desktop
 
 import (
 	"image/color"
+	"net"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -87,6 +88,41 @@ func pluginConnectionRow(connection pluginConnection) fyne.CanvasObject {
 		statusColor = comicGreen
 	}
 	return container.NewHBox(canvas.NewText(details, comicMuted), canvas.NewText(state, statusColor))
+}
+
+// activePluginConnectionRows returns running plugin forwards for an active SSH profile.
+func activePluginConnectionRows(profile string, plugins []pluginStatus, tunnelRunning bool) []fyne.CanvasObject {
+	if !tunnelRunning {
+		return nil
+	}
+	var rows []fyne.CanvasObject
+	for _, plugin := range plugins {
+		rows = append(rows, activePluginRows(plugin, profile)...)
+	}
+	return rows
+}
+
+// activePluginRows selects running connections owned by one profile.
+func activePluginRows(plugin pluginStatus, profile string) []fyne.CanvasObject {
+	var rows []fyne.CanvasObject
+	for _, connection := range plugin.Connections {
+		if connection.ProfileName == profile && connection.State == "running" {
+			rows = append(rows, tunnelPluginConnectionRow(plugin.ID, connection))
+		}
+	}
+	return rows
+}
+
+// tunnelPluginConnectionRow renders the plugin forward with endpoint and state colors.
+func tunnelPluginConnectionRow(pluginID string, connection pluginConnection) fyne.CanvasObject {
+	details := container.NewHBox(canvas.NewText(pluginID, comicMagenta),
+		canvas.NewText(" "+connection.ContextName+"/"+connection.Namespace, comicMuted))
+	local := net.JoinHostPort(strings.Trim(connection.Address, "[]"), connection.LocalPort)
+	resource := connection.ResourceKind + "/" + connection.ResourceName
+	endpoints := container.NewHBox(canvas.NewText(local, comicCyan), canvas.NewText(" → ", comicMuted),
+		canvas.NewText(resource, comicMagenta), canvas.NewText(":"+connection.RemotePort, comicPaper),
+		canvas.NewText("  RUNNING", comicGreen))
+	return container.NewVBox(details, endpoints)
 }
 
 // pluginListSpacer creates the gap between plugin status and tunnel profiles.

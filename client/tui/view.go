@@ -99,7 +99,11 @@ func (m *dashboardModel) detailsView() string {
 	if !ok {
 		return "Select a configuration to see its details."
 	}
-	return profileDetails(entry, m.active[entry.Name])
+	details := profileDetails(entry, m.active[entry.Name])
+	if pluginDetails := m.activePluginForwardDetails(entry.Name); pluginDetails != "" {
+		details += "\n\n" + pluginDetails
+	}
+	return details
 }
 
 // profileDetails formats a profile without exposing private key contents.

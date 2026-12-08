@@ -20,13 +20,14 @@ import (
 )
 
 type dashboard struct {
-	window   fyne.Window
-	list     *fyne.Container
-	status   *widget.Label
-	plugins  *fyne.Container
-	active   map[string]activeTunnel
-	loading  atomic.Bool
-	activity *activityIndicator
+	window     fyne.Window
+	list       *fyne.Container
+	status     *widget.Label
+	plugins    *fyne.Container
+	pluginData []pluginStatus
+	active     map[string]activeTunnel
+	loading    atomic.Bool
+	activity   *activityIndicator
 }
 
 func newDashboard(window fyne.Window) *dashboard {
@@ -104,6 +105,7 @@ func (d *dashboard) load(finish func()) {
 }
 
 func (d *dashboard) render(entries []configmanager.Entry, active []activeTunnel, plugins []pluginStatus) {
+	d.pluginData = plugins
 	d.active = make(map[string]activeTunnel, len(active))
 	for _, tunnel := range active {
 		d.active[tunnel.Name] = tunnel
@@ -141,7 +143,9 @@ func (d *dashboard) profileRow(entry configmanager.Entry) fyne.CanvasObject {
 	details := widget.NewLabel(entry.Server + " · " + entry.User + " → " + entry.RemoteHost + ":" + fmt.Sprint(entry.RemotePort))
 	stripe := canvas.NewRectangle(stripeColor)
 	stripe.SetMinSize(fyne.NewSize(profileStatusStripeWidth, 0))
-	content := container.NewPadded(container.NewVBox(name, details, state))
+	rows := []fyne.CanvasObject{name, details, state}
+	rows = append(rows, activePluginConnectionRows(entry.Name, d.pluginData, running)...)
+	content := container.NewPadded(container.NewVBox(rows...))
 	row := container.NewBorder(nil, nil, stripe, buttons, content)
 	spacing := canvas.NewRectangle(color.NRGBA{})
 	spacing.SetMinSize(fyne.NewSize(0, profileRowGap))
