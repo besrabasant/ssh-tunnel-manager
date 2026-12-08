@@ -92,6 +92,17 @@ func (client *Client) HandleHook(ctx context.Context, request HookRequest) error
 	return waitHookReply(ctx, client.process, call)
 }
 
+// ConnectionStatuses requests the plugin's active connection details through HookStatus.
+func (client *Client) ConnectionStatuses(ctx context.Context) ([]ConnectionStatus, error) {
+	call := client.remoteCall(HookRequest{Hook: HookStatus})
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case completed := <-call.Done:
+		return connectionStatusReply(completed)
+	}
+}
+
 func (client *Client) remoteCall(request HookRequest) *rpc.Call {
 	return client.remote.send(request)
 }
@@ -124,4 +135,16 @@ func hookReplyError(call *rpc.Call) error {
 		return errors.New(reply.Message)
 	}
 	return nil
+}
+
+// connectionStatusReply converts one RPC response into the plugin status contract.
+func connectionStatusReply(call *rpc.Call) ([]ConnectionStatus, error) {
+	if call.Error != nil {
+		return nil, call.Error
+	}
+	reply := call.Reply.(*HookReply)
+	if reply.Message != "" {
+		return nil, errors.New(reply.Message)
+	}
+	return reply.Connections, nil
 }

@@ -98,6 +98,12 @@ func writeLine(builder *strings.Builder, line string) {
 	builder.WriteByte('\n')
 }
 
+// PluginConnectionDetails formats a plugin's local listener and Kubernetes destination.
+func PluginConnectionDetails(profile, contextName, namespace, kind, resource, address, localPort, remotePort string) string {
+	return fmt.Sprintf("%s · %s/%s · %s → %s/%s:%s", profile, contextName, namespace,
+		net.JoinHostPort(strings.Trim(address, "[]"), localPort), kind, resource, remotePort)
+}
+
 // ConfigurationListFormatter renders saved tunnel configurations.
 type ConfigurationListFormatter struct {
 	styles styles

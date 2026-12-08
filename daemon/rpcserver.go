@@ -112,7 +112,27 @@ func (s *server) ListPlugins(ctx context.Context, _ *rpc.ListPluginsRequest) (*r
 	}
 	response := &rpc.ListPluginsResponse{Plugins: make([]*rpc.PluginInfo, 0, len(plugins))}
 	for _, plugin := range plugins {
-		response.Plugins = append(response.Plugins, &rpc.PluginInfo{Id: plugin.ID, Running: plugin.Running})
+		response.Plugins = append(response.Plugins, mapPluginStatus(plugin))
 	}
 	return response, nil
+}
+
+// mapPluginStatus adapts a registry status for the dashboard RPC response.
+func mapPluginStatus(plugin application.TunnelPluginStatus) *rpc.PluginInfo {
+	info := &rpc.PluginInfo{Id: plugin.ID, Running: plugin.Running, DetailsError: plugin.DetailsError}
+	for _, connection := range plugin.Connections {
+		info.Connections = append(info.Connections, mapPluginConnection(connection))
+	}
+	return info
+}
+
+// mapPluginConnection converts one connection status to its protobuf representation.
+func mapPluginConnection(connection application.TunnelConnectionStatus) *rpc.PluginConnection {
+	return &rpc.PluginConnection{
+		ProfileName: connection.ProfileName, ContextName: connection.ContextName,
+		Namespace: connection.Namespace, ResourceKind: connection.ResourceKind,
+		ResourceName: connection.ResourceName, Address: connection.Address,
+		LocalPort: connection.LocalPort, RemotePort: connection.RemotePort,
+		State: string(connection.State),
+	}
 }

@@ -18,8 +18,23 @@ type dataLoadedMsg struct {
 
 // Plugin contains the daemon's view of one loaded tunnel plugin.
 type Plugin struct {
-	ID      string
-	Running bool
+	ID           string
+	Running      bool
+	Connections  []PluginConnection
+	DetailsError string
+}
+
+// PluginConnection describes one Kubernetes forward reported by an external plugin.
+type PluginConnection struct {
+	ProfileName  string
+	ContextName  string
+	Namespace    string
+	ResourceKind string
+	ResourceName string
+	Address      string
+	LocalPort    string
+	RemotePort   string
+	State        string
 }
 
 // actionKind identifies which configuration or tunnel operation completed.

@@ -57,5 +57,5 @@ func (s *Service) ListTunnelPlugins(ctx context.Context) ([]TunnelPluginStatus, 
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return s.plugins.Statuses(), nil
+	return s.plugins.Statuses(ctx)
 }

@@ -21,7 +21,48 @@ const (
 	HookAfterStop Hook = "after_stop"
 	// HookFailure reports a rolled-back start or stop attempt that left the tunnel active.
 	HookFailure Hook = "failure"
+	// HookStatus asks a plugin to report its active managed connections.
+	HookStatus Hook = "status"
 )
+
+// ConnectionState describes whether a plugin-managed connection is starting, running, or stopped.
+type ConnectionState string
+
+// Stable states returned by plugin status hooks.
+const (
+	// ConnectionStarting indicates the plugin has reserved a profile but its listeners are not ready.
+	ConnectionStarting ConnectionState = "starting"
+	// ConnectionRunning indicates the plugin's local forward workers are active.
+	ConnectionRunning ConnectionState = "running"
+	// ConnectionStopped indicates the plugin's forward workers have exited.
+	ConnectionStopped ConnectionState = "stopped"
+)
+
+// ConnectionKind identifies the Kubernetes resource behind one plugin-managed connection.
+type ConnectionKind string
+
+// Stable resource kinds returned by plugin status hooks.
+const (
+	// ConnectionService identifies a Kubernetes Service forward.
+	ConnectionService ConnectionKind = "service"
+	// ConnectionPod identifies a direct Kubernetes Pod forward.
+	ConnectionPod ConnectionKind = "pod"
+	// ConnectionSelector identifies a forward selected by a Kubernetes label query.
+	ConnectionSelector ConnectionKind = "selector"
+)
+
+// ConnectionStatus describes one plugin-managed local-to-remote port forward.
+type ConnectionStatus struct {
+	ProfileName  string          // ProfileName identifies the associated SSH profile.
+	ContextName  string          // ContextName identifies the kubeconfig context.
+	Namespace    string          // Namespace identifies the Kubernetes namespace.
+	ResourceKind ConnectionKind  // ResourceKind and ResourceName identify the forward target.
+	ResourceName string          // ResourceName identifies the configured service, pod, or selector.
+	Address      string          // Address is the local bind address.
+	LocalPort    string          // LocalPort is the listener port on this host.
+	RemotePort   string          // RemotePort is the Kubernetes target port.
+	State        ConnectionState // State describes whether the forward workers are active.
+}
 
 // TunnelSession contains the tunnel data available to external plugins.
 type TunnelSession struct {
@@ -49,9 +90,16 @@ type HookRequest struct {
 type HookReply struct {
 	// Message contains a plugin hook error, or an empty string on success.
 	Message string
+	// Connections contains the result of a HookStatus request.
+	Connections []ConnectionStatus
 }
 
 // TunnelPlugin handles lifecycle hooks for its installed plugin instance.
 type TunnelPlugin interface {
 	HandleHook(context.Context, HookRequest) error
+}
+
+// ConnectionStatusProvider optionally supplies details for a plugin's active connections.
+type ConnectionStatusProvider interface {
+	ConnectionStatuses(context.Context) ([]ConnectionStatus, error)
 }

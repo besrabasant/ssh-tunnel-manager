@@ -11,7 +11,10 @@ import (
 	"time"
 )
 
-const pluginShutdownTimeout = 10 * time.Second
+const (
+	pluginShutdownTimeout = 10 * time.Second
+	pluginStatusTimeout   = 2 * time.Second
+)
 
 // TunnelHooks lets a plugin participate in managed tunnel lifecycle events.
 type TunnelHooks struct {
@@ -39,6 +42,38 @@ type TunnelPluginStatus struct {
 	ID string
 	// Running reports whether the plugin process remains alive.
 	Running bool
+	// Connections contains details reported through the status hook.
+	Connections []TunnelConnectionStatus
+	// DetailsError reports why active connection details could not be read.
+	DetailsError string
+}
+
+// TunnelConnectionState describes the lifecycle state of one plugin-managed connection.
+type TunnelConnectionState string
+
+// Stable states for plugin-managed connections.
+const (
+	TunnelConnectionStarting TunnelConnectionState = "starting"
+	TunnelConnectionRunning  TunnelConnectionState = "running"
+	TunnelConnectionStopped  TunnelConnectionState = "stopped"
+)
+
+// TunnelConnectionStatus describes one plugin-managed local-to-remote port forward.
+type TunnelConnectionStatus struct {
+	ProfileName  string                // ProfileName identifies the associated SSH profile.
+	ContextName  string                // ContextName identifies the kubeconfig context.
+	Namespace    string                // Namespace identifies the Kubernetes namespace.
+	ResourceKind string                // ResourceKind identifies the forward target kind.
+	ResourceName string                // ResourceName identifies the configured target.
+	Address      string                // Address is the local listener bind address.
+	LocalPort    string                // LocalPort is the listener port on this host.
+	RemotePort   string                // RemotePort is the Kubernetes target port.
+	State        TunnelConnectionState // State describes whether the forward workers are active.
+}
+
+// TunnelConnectionStatusProvider optionally reports connection details for a plugin.
+type TunnelConnectionStatusProvider interface {
+	ConnectionStatuses(context.Context) ([]TunnelConnectionStatus, error)
 }
 
 type registeredTunnelPlugin struct {
@@ -100,19 +135,38 @@ func (registry *TunnelPluginRegistry) snapshot() []registeredTunnelPlugin {
 }
 
 // Statuses returns registered plugin identities and their process state.
-func (registry *TunnelPluginRegistry) Statuses() []TunnelPluginStatus {
+func (registry *TunnelPluginRegistry) Statuses(ctx context.Context) ([]TunnelPluginStatus, error) {
 	plugins := registry.snapshot()
 	statuses := make([]TunnelPluginStatus, 0, len(plugins))
 	for _, registered := range plugins {
-		statuses = append(statuses, pluginStatus(registered))
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		statuses = append(statuses, pluginStatus(ctx, registered))
 	}
-	return statuses
+	return statuses, ctx.Err()
 }
 
-func pluginStatus(registered registeredTunnelPlugin) TunnelPluginStatus {
+func pluginStatus(ctx context.Context, registered registeredTunnelPlugin) TunnelPluginStatus {
 	status := TunnelPluginStatus{ID: registered.id, Running: true}
 	if process, ok := registered.plugin.(interface{ Running() bool }); ok {
 		status.Running = process.Running()
 	}
+	status.readConnections(ctx, registered.plugin)
 	return status
+}
+
+// readConnections queries optional status providers without blocking dashboard requests indefinitely.
+func (status *TunnelPluginStatus) readConnections(ctx context.Context, plugin TunnelPlugin) {
+	provider, ok := plugin.(TunnelConnectionStatusProvider)
+	if !ok {
+		return
+	}
+	statusCtx, cancel := context.WithTimeout(ctx, pluginStatusTimeout)
+	defer cancel()
+	connections, err := provider.ConnectionStatuses(statusCtx)
+	status.Connections = connections
+	if err != nil {
+		status.DetailsError = err.Error()
+	}
 }
