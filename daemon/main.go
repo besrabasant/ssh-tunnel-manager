@@ -17,6 +17,7 @@ import (
 
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
+	"github.com/besrabasant/ssh-tunnel-manager/internal/pluginhost"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/configmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/tunnelmanager"
 	"github.com/besrabasant/ssh-tunnel-manager/rpc"
@@ -78,8 +79,12 @@ func newDaemonServer(token string) (*grpc.Server, application.TunnelApplication,
 	if err != nil {
 		return nil, nil, fmt.Errorf("initialize tunnel state store: %w", err)
 	}
-	service := application.NewTunnelApplication(profiles, tunnelmanager.NewTunnelRuntime(manager), state,
-		func(err error) { log.Printf("failed to restore tunnel: %v", err) })
+	plugins, err := pluginhost.Load(configDir)
+	if err != nil {
+		return nil, nil, fmt.Errorf("load tunnel plugins: %w", err)
+	}
+	service := application.NewTunnelApplicationWithPlugins(profiles, tunnelmanager.NewTunnelRuntime(manager), state,
+		func(err error) { log.Printf("failed to restore tunnel: %v", err) }, plugins)
 	grpcServer := grpc.NewServer(grpc.UnaryInterceptor(daemonAuthInterceptor(token)))
 	rpc.RegisterDaemonServiceServer(grpcServer, &server{service: service})
 	if err := service.RestoreTunnels(context.Background()); err != nil {

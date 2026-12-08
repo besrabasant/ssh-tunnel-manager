@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+- Add a hook-based tunnel plugin lifecycle and runtime loading for separately installed plugin processes.
+- Start Kubernetes forwards with their matching SSH profile, wait for listeners to bind, and close them with tunnel cleanup.
+
 ## [1.9.0] - 2026-12-07
 
 ### Added
