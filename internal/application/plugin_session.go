@@ -26,11 +26,14 @@ type tunnelResource struct {
 
 // TunnelSession exposes immutable profile data and plugin-owned cleanup handles.
 type TunnelSession struct {
-	Profile            domain.Profile
+	// Profile is the SSH profile associated with this tunnel.
+	Profile domain.Profile
+	// RequestedLocalPort records the local port requested for the SSH runtime.
 	RequestedLocalPort int
-	Active             domain.ActiveTunnel
-	lifetimeCtx        context.Context
-	cancelLifetime     context.CancelFunc
+	// Active is the registered runtime tunnel after startup succeeds.
+	Active         domain.ActiveTunnel
+	lifetimeCtx    context.Context
+	cancelLifetime context.CancelFunc
 
 	mu        sync.Mutex
 	resources []tunnelResource

@@ -15,11 +15,16 @@ const pluginShutdownTimeout = 10 * time.Second
 
 // TunnelHooks lets a plugin participate in managed tunnel lifecycle events.
 type TunnelHooks struct {
+	// BeforeStart runs before the SSH runtime starts a profile.
 	BeforeStart func(context.Context, *TunnelSession) error
-	AfterStart  func(context.Context, *TunnelSession) error
-	BeforeStop  func(context.Context, *TunnelSession) error
-	AfterStop   func(context.Context, *TunnelSession, error) error
-	OnFailure   func(context.Context, *TunnelSession, error)
+	// AfterStart runs after the SSH runtime registers the active tunnel.
+	AfterStart func(context.Context, *TunnelSession) error
+	// BeforeStop runs before the SSH runtime stops a profile.
+	BeforeStop func(context.Context, *TunnelSession) error
+	// AfterStop runs after the SSH runtime has stopped a profile.
+	AfterStop func(context.Context, *TunnelSession, error) error
+	// OnFailure receives a failed start or stop operation.
+	OnFailure func(context.Context, *TunnelSession, error)
 }
 
 // TunnelPlugin registers hooks that extend a tunnel's lifecycle.

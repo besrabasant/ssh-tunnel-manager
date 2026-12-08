@@ -11,30 +11,43 @@ type Hook string
 
 // Stable hook names exchanged between sshtm and external plugins.
 const (
+	// HookBeforeStart runs before the SSH runtime starts the tunnel.
 	HookBeforeStart Hook = "before_start"
-	HookAfterStart  Hook = "after_start"
-	HookBeforeStop  Hook = "before_stop"
-	HookAfterStop   Hook = "after_stop"
-	HookFailure     Hook = "failure"
+	// HookAfterStart runs after the SSH runtime registers the tunnel.
+	HookAfterStart Hook = "after_start"
+	// HookBeforeStop runs before the SSH runtime stops the tunnel.
+	HookBeforeStop Hook = "before_stop"
+	// HookAfterStop runs after the SSH runtime has stopped the tunnel.
+	HookAfterStop Hook = "after_stop"
+	// HookFailure reports an unsuccessful start or stop operation.
+	HookFailure Hook = "failure"
 )
 
 // TunnelSession contains the tunnel data available to external plugins.
 type TunnelSession struct {
-	ProfileName        string
+	// ProfileName identifies the associated SSH profile.
+	ProfileName string
+	// RequestedLocalPort is the local port requested before startup.
 	RequestedLocalPort int
-	ActiveLocalPort    int
-	ActiveAddress      string
+	// ActiveLocalPort is the local port registered by the SSH runtime.
+	ActiveLocalPort int
+	// ActiveAddress is the local listen address registered by the runtime.
+	ActiveAddress string
 }
 
 // HookRequest carries one lifecycle notification to a plugin.
 type HookRequest struct {
-	Hook    Hook
+	// Hook is the lifecycle event being delivered.
+	Hook Hook
+	// Session contains tunnel identity and bound-port information.
 	Session TunnelSession
-	Cause   string
+	// Cause contains the related error text for failure and after-stop hooks.
+	Cause string
 }
 
 // HookReply transports a hook failure over the plugin RPC connection.
 type HookReply struct {
+	// Message contains a plugin hook error, or an empty string on success.
 	Message string
 }
 

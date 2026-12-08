@@ -118,7 +118,8 @@ func (s *Service) stopTunnel(ctx context.Context, name string, port int32) (stri
 	}
 	output, stopped, stopErr := s.runtime.Stop(ctx, name, port)
 	if !stopped {
-		return output, errors.Join(beforeErr, stopErr, s.afterTunnelStop(ctx, session, stopErr))
+		failure := errors.Join(beforeErr, stopErr)
+		return output, errors.Join(failure, s.failTunnelHooks(ctx, session, failure))
 	}
 	return s.finishTunnelStop(ctx, name, session, beforeErr, stopErr, output)
 }

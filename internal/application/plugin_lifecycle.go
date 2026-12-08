@@ -62,6 +62,9 @@ func (s *Service) afterTunnelStop(ctx context.Context, session *TunnelSession, s
 }
 
 func (s *Service) failTunnelHooks(ctx context.Context, session *TunnelSession, cause error) error {
+	if session == nil {
+		return nil
+	}
 	plugins := s.plugins.snapshot()
 	for index := len(plugins) - 1; index >= 0; index-- {
 		plugin := plugins[index]
