@@ -19,7 +19,7 @@ const (
 	HookBeforeStop Hook = "before_stop"
 	// HookAfterStop runs after the SSH runtime has stopped the tunnel.
 	HookAfterStop Hook = "after_stop"
-	// HookFailure reports an unsuccessful start or stop operation.
+	// HookFailure reports a rolled-back start or stop attempt that left the tunnel active.
 	HookFailure Hook = "failure"
 )
 

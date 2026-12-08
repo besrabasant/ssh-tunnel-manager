@@ -12,13 +12,18 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/pluginapi"
+	"github.com/besrabasant/ssh-tunnel-manager/utils"
 )
 
 const pluginExecutable = "sshtm-plugin"
 
 // Load installs every valid plugin process found beneath the private plugin directory.
 func Load(configDir string) (*application.TunnelPluginRegistry, error) {
-	root, err := ensurePluginDirectory(configDir)
+	resolvedDir, err := utils.ResolveDir(configDir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve plugin config directory: %w", err)
+	}
+	root, err := ensurePluginDirectory(resolvedDir)
 	if err != nil {
 		return nil, err
 	}

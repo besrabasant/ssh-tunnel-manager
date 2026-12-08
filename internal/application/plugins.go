@@ -23,7 +23,7 @@ type TunnelHooks struct {
 	BeforeStop func(context.Context, *TunnelSession) error
 	// AfterStop runs after the SSH runtime has stopped a profile.
 	AfterStop func(context.Context, *TunnelSession, error) error
-	// OnFailure receives a failed start or stop operation.
+	// OnFailure receives a rolled-back start or a stop attempt that left the tunnel active.
 	OnFailure func(context.Context, *TunnelSession, error)
 }
 

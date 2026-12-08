@@ -1,0 +1,75 @@
+# Developing sshtm plugins
+
+sshtm loads plugins as separate executables when the daemon starts. Plugins receive tunnel lifecycle hooks through the versioned `pkg/pluginapi` contract. They run in their own process and can be built, installed, or upgraded independently of the daemon.
+
+For the k10ls plugin's profile configuration, see [Tunnel plugins](plugins.md).
+
+## Hook lifecycle
+
+| Hook | When sshtm calls it | Hook errors |
+| --- | --- | --- |
+| `HookBeforeStart` | Before the SSH runtime starts the profile. Plugins run in registration order. | The start is aborted and failure hooks run in reverse order. |
+| `HookAfterStart` | After the SSH runtime registers the active tunnel. Plugins run in registration order. | sshtm stops the newly started SSH tunnel, rolls back session resources, and notifies failure hooks. |
+| `HookBeforeStop` | Before sshtm asks the runtime to stop the tunnel. Plugins run in registration order. | The stop still proceeds; sshtm returns the hook error with the stop result. |
+| `HookAfterStop` | After the runtime has stopped the tunnel. Plugins run in reverse order. | The tunnel remains stopped; sshtm returns the hook error with the stop result. |
+| `HookFailure` | When a start is rolled back or a stop attempt leaves the tunnel active. Plugins run in reverse order. | Failure-hook errors are ignored so they do not replace the original operation error. |
+
+If a runtime stop fails and the tunnel remains active, sshtm retains the hook session so a later stop can retry. It sends `HookFailure` and does not send `HookAfterStop` for that attempt. During daemon shutdown, hook cleanup gets a shared 10-second timeout before sshtm terminates plugin processes.
+
+Each hook request contains a `pluginapi.TunnelSession` with the SSH profile name, requested local port, active local port, and active listen address. `HookRequest.Cause` contains related error text for failure and after-stop events. Hooks receive a context; if it expires, sshtm terminates that plugin process.
+
+## Implement a plugin
+
+Create a Go executable that implements `pluginapi.TunnelPlugin` and serves it with `pluginapi.Serve`:
+
+```go
+package main
+
+import (
+	"context"
+	"log"
+
+	"github.com/besrabasant/ssh-tunnel-manager/pkg/pluginapi"
+)
+
+type examplePlugin struct{}
+
+func (*examplePlugin) HandleHook(ctx context.Context, request pluginapi.HookRequest) error {
+	switch request.Hook {
+	case pluginapi.HookAfterStart:
+		log.Printf("tunnel %q started on local port %d", request.Session.ProfileName, request.Session.ActiveLocalPort)
+	case pluginapi.HookAfterStop:
+		log.Printf("tunnel %q stopped", request.Session.ProfileName)
+	}
+	return nil
+}
+
+func main() {
+	pluginapi.Serve(&examplePlugin{})
+}
+```
+
+Use `HookBeforeStart`, `HookAfterStart`, `HookBeforeStop`, `HookAfterStop`, and `HookFailure` to select the lifecycle event. Return an error from a hook when the corresponding operation should fail or report a plugin problem. Keep long-running work in the plugin process and stop it from the appropriate stop hook; sshtm terminates the process during daemon shutdown.
+
+## Build and install
+
+Each plugin has a directory named by its plugin ID. Put an executable named `sshtm-plugin` in that directory:
+
+```text
+~/.ssh-tunnel-manager/plugins/<plugin-id>/sshtm-plugin
+```
+
+For example, build the k10ls plugin from a k10ls checkout:
+
+```sh
+mkdir -p "$HOME/.ssh-tunnel-manager/plugins/k10ls"
+chmod 700 "$HOME/.ssh-tunnel-manager/plugins/k10ls"
+go build -C cmd/sshtm-plugin-k10ls \
+  -o "$HOME/.ssh-tunnel-manager/plugins/k10ls/sshtm-plugin" .
+```
+
+The sshtm loader requires a regular executable file that is not group or world writable. It restricts plugin directories to mode `0700`. Restart the daemon after adding, removing, or upgrading a plugin; discovery currently happens at daemon startup.
+
+The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.json` from that directory. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
+
+Plugins are currently daemon-side extensions only. The TUI and desktop dashboards do not show installed plugins or provide plugin management controls.

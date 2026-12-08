@@ -1,5 +1,7 @@
 # Tunnel plugins
 
+For the hook contract and instructions to build an external plugin, see [Developing sshtm plugins](plugin-development.md).
+
 sshtm discovers external plugin processes at daemon startup. Each plugin implements the versioned hook contract in `pkg/pluginapi` and receives before-start, after-start, before-stop, after-stop, and failure events over local RPC. The daemon owns plugin process lifetime and stops plugins during shutdown.
 
 ## k10ls Kubernetes forwarding
