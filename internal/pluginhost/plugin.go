@@ -5,8 +5,8 @@ package pluginhost
 
 import (
 	"context"
+	"errors"
 	"log"
-	"sort"
 	"sync"
 	"time"
 
@@ -14,22 +14,28 @@ import (
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/pluginapi"
 )
 
+// externalPlugin supervises one installed plugin process and replays its active sessions.
 type externalPlugin struct {
 	id          string
 	executable  string
 	configDir   string
 	environment []string
 	loadErr     error
-	mu          sync.Mutex
+	mu          sync.Mutex // mu protects the child process and retry state.
+	gateOnce    sync.Once  // gateOnce initializes the context-aware operation gate.
+	gate        chan struct{}
 	client      *pluginapi.Client
 	sessions    map[string]pluginapi.TunnelSession
 	retryAt     time.Time
 	retryDelay  time.Duration
 	lastErr     error
+	reconciled  map[string]struct{} // profiles restored in the current child process.
 }
 
 const (
+	// pluginRetryInitial bounds the first retry delay after a process failure.
 	pluginRetryInitial = time.Second
+	// pluginRetryMaximum caps repeated process-start retries.
 	pluginRetryMaximum = time.Minute
 )
 
@@ -45,11 +51,14 @@ func (plugin *externalPlugin) beforeStart(ctx context.Context, session *applicat
 }
 
 func (plugin *externalPlugin) afterStart(ctx context.Context, session *application.TunnelSession) error {
-	err := plugin.invoke(ctx, pluginapi.HookAfterStart, session, nil)
+	if err := plugin.acquire(ctx); err != nil {
+		return err
+	}
+	defer plugin.release()
+	err := plugin.invokeLocked(ctx, pluginapi.HookAfterStart, session, nil)
 	if err == nil {
-		plugin.mu.Lock()
 		plugin.sessions[session.Profile.Name] = pluginSession(session)
-		plugin.mu.Unlock()
+		plugin.reconciled[session.Profile.Name] = struct{}{}
 	}
 	return err
 }
@@ -59,10 +68,13 @@ func (plugin *externalPlugin) beforeStop(ctx context.Context, session *applicati
 }
 
 func (plugin *externalPlugin) afterStop(ctx context.Context, session *application.TunnelSession, cause error) error {
-	err := plugin.invoke(ctx, pluginapi.HookAfterStop, session, cause)
-	plugin.mu.Lock()
+	if err := plugin.acquire(ctx); err != nil {
+		return err
+	}
+	defer plugin.release()
+	err := plugin.invokeLocked(ctx, pluginapi.HookAfterStop, session, cause)
 	delete(plugin.sessions, session.Profile.Name)
-	plugin.mu.Unlock()
+	delete(plugin.reconciled, session.Profile.Name)
 	return err
 }
 
@@ -74,115 +86,67 @@ func (plugin *externalPlugin) onFailure(ctx context.Context, session *applicatio
 
 // ConnectionStatuses requests active connection details through the plugin status hook.
 func (plugin *externalPlugin) ConnectionStatuses(ctx context.Context) ([]application.TunnelConnectionStatus, error) {
-	plugin.mu.Lock()
-	defer plugin.mu.Unlock()
+	if err := plugin.acquire(ctx); err != nil {
+		return nil, err
+	}
+	defer plugin.release()
 	client, err := plugin.ensureClient(ctx)
 	if err != nil {
 		return nil, err
 	}
 	connections, err := client.ConnectionStatuses(ctx)
 	if err != nil {
-		plugin.discardClient()
-		return nil, plugin.rememberFailure(err)
+		if !shouldKeepClient(err) {
+			plugin.discardClient()
+			plugin.rememberFailure(err)
+		}
+		return nil, err
 	}
 	return mapConnectionStatuses(connections), nil
 }
 
-// mapConnectionStatuses adapts plugin SDK connection records to application values.
-func mapConnectionStatuses(connections []pluginapi.ConnectionStatus) []application.TunnelConnectionStatus {
-	statuses := make([]application.TunnelConnectionStatus, 0, len(connections))
-	for _, connection := range connections {
-		statuses = append(statuses, mapConnectionStatus(connection))
-	}
-	return statuses
-}
-
-// mapConnectionStatus converts one plugin SDK record to the application status model.
-func mapConnectionStatus(connection pluginapi.ConnectionStatus) application.TunnelConnectionStatus {
-	return application.TunnelConnectionStatus{ProfileName: connection.ProfileName, ContextName: connection.ContextName,
-		Namespace: connection.Namespace, ResourceKind: string(connection.ResourceKind), ResourceName: connection.ResourceName,
-		Address: connection.Address, LocalPort: connection.LocalPort, RemotePort: connection.RemotePort,
-		State: application.TunnelConnectionState(connection.State)}
-}
-
 func (plugin *externalPlugin) invoke(ctx context.Context, hook pluginapi.Hook, session *application.TunnelSession, cause error) error {
-	plugin.mu.Lock()
-	defer plugin.mu.Unlock()
+	if err := plugin.acquire(ctx); err != nil {
+		return err
+	}
+	defer plugin.release()
+	return plugin.invokeLocked(ctx, hook, session, cause)
+}
+
+func (plugin *externalPlugin) invokeLocked(ctx context.Context, hook pluginapi.Hook, session *application.TunnelSession, cause error) error {
 	client, err := plugin.ensureClient(ctx)
 	if err != nil {
 		return err
 	}
 	err = client.HandleHook(ctx, pluginapi.HookRequest{Hook: hook, Session: pluginSession(session), Cause: errorText(cause)})
-	if err != nil {
+	if err != nil && !shouldKeepClient(err) {
 		plugin.discardClient()
 		plugin.rememberFailure(err)
 	}
 	return err
 }
 
-func (plugin *externalPlugin) discardClient() {
-	if plugin.client != nil {
-		_ = plugin.client.Close()
-		plugin.client = nil
+// acquire serializes plugin operations without ignoring caller cancellation.
+func (plugin *externalPlugin) acquire(ctx context.Context) error {
+	plugin.gateOnce.Do(func() { plugin.gate = make(chan struct{}, 1) })
+	select {
+	case plugin.gate <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
 	}
 }
 
-func (plugin *externalPlugin) ensureClient(ctx context.Context) (*pluginapi.Client, error) {
-	if plugin.loadErr != nil {
-		return nil, plugin.loadErr
-	}
-	if plugin.client != nil && plugin.client.Running() {
-		return plugin.client, nil
-	}
-	if time.Now().Before(plugin.retryAt) {
-		return nil, plugin.lastErr
-	}
-	plugin.discardClient()
-	client, err := pluginapi.NewClientContext(ctx, plugin.executable, plugin.configDir, plugin.environment)
-	if err != nil {
-		return nil, plugin.rememberFailure(err)
-	}
-	plugin.client = client
-	if err := plugin.reconcile(ctx, client); err != nil {
-		_ = client.Close()
-		plugin.client = nil
-		return nil, plugin.rememberFailure(err)
-	}
-	plugin.retryAt = time.Time{}
-	plugin.retryDelay = 0
-	plugin.lastErr = nil
-	return client, nil
+// release allows the next lifecycle or status operation to proceed.
+func (plugin *externalPlugin) release() { <-plugin.gate }
+
+// shouldKeepClient preserves processes after hook errors and cooperative cancellation.
+func shouldKeepClient(err error) bool {
+	var hookErr *pluginapi.HookError
+	return errors.As(err, &hookErr) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded)
 }
 
-func (plugin *externalPlugin) rememberFailure(err error) error {
-	plugin.lastErr = err
-	if plugin.retryDelay == 0 {
-		plugin.retryDelay = pluginRetryInitial
-	} else if plugin.retryDelay < pluginRetryMaximum {
-		plugin.retryDelay *= 2
-		if plugin.retryDelay > pluginRetryMaximum {
-			plugin.retryDelay = pluginRetryMaximum
-		}
-	}
-	plugin.retryAt = time.Now().Add(plugin.retryDelay)
-	return err
-}
-
-func (plugin *externalPlugin) reconcile(ctx context.Context, client *pluginapi.Client) error {
-	profiles := make([]string, 0, len(plugin.sessions))
-	for profile := range plugin.sessions {
-		profiles = append(profiles, profile)
-	}
-	sort.Strings(profiles)
-	for _, profile := range profiles {
-		session := plugin.sessions[profile]
-		if err := client.HandleHook(ctx, pluginapi.HookRequest{Hook: pluginapi.HookAfterStart, Session: session}); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
+// pluginSession copies the tunnel fields exposed by the plugin protocol.
 func pluginSession(session *application.TunnelSession) pluginapi.TunnelSession {
 	return pluginapi.TunnelSession{ProfileName: session.Profile.Name, RequestedLocalPort: session.RequestedLocalPort,
 		ActiveLocalPort: session.Active.LocalPort, ActiveAddress: session.Active.LocalAddr}
@@ -197,13 +161,13 @@ func errorText(err error) string {
 
 func (plugin *externalPlugin) Close() error {
 	plugin.mu.Lock()
-	defer plugin.mu.Unlock()
-	if plugin.client == nil {
+	client := plugin.client
+	plugin.client = nil
+	plugin.mu.Unlock()
+	if client == nil {
 		return nil
 	}
-	err := plugin.client.Close()
-	plugin.client = nil
-	return err
+	return client.Close()
 }
 
 // Running reports whether the external plugin process is alive.

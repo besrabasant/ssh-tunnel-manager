@@ -17,9 +17,11 @@ For the k10ls plugin's profile configuration, see [Tunnel plugins](plugins.md).
 
 If a runtime stop fails and the tunnel remains active, sshtm retains the hook session so a later stop can retry. It sends `HookFailure` and does not send `HookAfterStop` for that attempt. During daemon shutdown, hook cleanup gets a shared 10-second timeout before sshtm terminates plugin processes.
 
-Each hook request contains a `pluginapi.TunnelSession` with the SSH profile name, requested local port, active local port, and active listen address. `HookRequest.Cause` contains related error text for failure and after-stop events. Hooks receive a context; if it expires, sshtm terminates that plugin process.
+Each hook request contains a `pluginapi.TunnelSession` with the SSH profile name, requested local port, active local port, and active listen address. `HookRequest.Cause` contains related error text for failure and after-stop events. Hooks receive a context. When a caller's deadline expires, sshtm sends a cancellation RPC and cancels the handler context. Plugins should stop request-scoped work when that context is cancelled; sshtm terminates the process if the plugin does not stop within the grace period or does not support cancellation.
 
-Plugins may optionally implement `pluginapi.ConnectionStatusProvider`. sshtm sends `HookStatus` and displays the returned profile, Kubernetes context, resource, namespace, local bind address and port, target port, and connection state. Status responses should report active connections and must not include kubeconfig paths, credentials, or other secrets. Plugins that do not implement the provider continue to work and appear without connection rows. A status call that times out terminates the plugin process; sshtm restarts it with backoff on a later hook or status request.
+A hook implementation error is returned to the caller as a `pluginapi.HookError`. It marks that hook as failed but does not by itself restart the plugin process. Transport failures and process crashes are handled separately.
+
+Plugins may optionally implement `pluginapi.ConnectionStatusProvider`. sshtm sends `HookStatus` and displays the returned profile, Kubernetes context, resource, namespace, local bind address and port, target port, and connection state. Status responses should report active connections and must not include kubeconfig paths, credentials, or other secrets. Plugins that do not implement the provider continue to work and appear without connection rows. A status call that times out requests cancellation first; sshtm terminates the plugin process if it does not stop within the grace period, then restarts it with backoff on a later hook or status request.
 
 ## Implement a plugin
 
@@ -71,7 +73,7 @@ go build -C cmd/sshtm-plugin-k10ls \
   -o "$HOME/.ssh-tunnel-manager/plugins/k10ls/sshtm-plugin" .
 ```
 
-The sshtm loader requires a regular executable file that is not group or world writable. It restricts plugin directories to mode `0700`. Restart the daemon after adding, removing, or upgrading a plugin; discovery currently happens at daemon startup.
+The sshtm loader restricts plugin directories to mode `0700` and requires executable and manifest files to be regular files that are not group or world writable. On Unix, the plugin directory, executable, and manifest must also be owned by the daemon user. Restart the daemon after adding, removing, or upgrading a plugin; discovery currently happens at daemon startup.
 
 The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.json` from that directory. A plugin can include a `plugin.toml` manifest with `plugin_id`, `version`, `api_version`, and extra environment variable names; install that file beside the executable. The API version must match `pluginapi.ProtocolVersion`. Without a manifest, the plugin uses API version 1 and receives the standard environment allowlist. Plugin processes run with the daemon user's OS permissions; environment filtering is not an OS sandbox. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
 

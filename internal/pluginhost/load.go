@@ -41,6 +41,16 @@ func ensurePluginDirectory(configDir string) (string, error) {
 	if err := os.MkdirAll(root, config.PrivateDirectoryMode); err != nil {
 		return "", fmt.Errorf("create plugin directory: %w", err)
 	}
+	info, err := os.Lstat(root)
+	if err != nil {
+		return "", fmt.Errorf("inspect plugin directory: %w", err)
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("plugin path %q is not a directory", root)
+	}
+	if err := verifyPluginOwner(info); err != nil {
+		return "", fmt.Errorf("verify plugin directory owner: %w", err)
+	}
 	if err := os.Chmod(root, config.PrivateDirectoryMode); err != nil {
 		return "", fmt.Errorf("restrict plugin directory: %w", err)
 	}
@@ -83,7 +93,8 @@ func loadPlugin(root, name string) (application.TunnelPlugin, error) {
 		return &externalPlugin{id: name, loadErr: err}, nil
 	}
 	return &externalPlugin{id: name, executable: executable, configDir: dir,
-		environment: environment, sessions: make(map[string]pluginapi.TunnelSession)}, nil
+		environment: environment, sessions: make(map[string]pluginapi.TunnelSession),
+		reconciled: make(map[string]struct{})}, nil
 }
 
 type pluginManifest struct {
@@ -95,29 +106,51 @@ type pluginManifest struct {
 
 func readManifest(dir, id string) ([]string, error) {
 	path := filepath.Join(dir, "plugin.toml")
-	var manifest pluginManifest
-	metadata, err := toml.DecodeFile(path, &manifest)
-	if err != nil {
+	if err := validateManifestFile(path); err != nil {
 		if os.IsNotExist(err) {
 			return nil, nil
 		}
+		return nil, err
+	}
+	var manifest pluginManifest
+	metadata, err := toml.DecodeFile(path, &manifest)
+	if err != nil {
 		return nil, fmt.Errorf("read plugin manifest %q: %w", path, err)
 	}
+	if err := validateManifest(path, id, manifest, metadata); err != nil {
+		return nil, err
+	}
+	return manifest.Environment, nil
+}
+
+func validateManifest(path, id string, manifest pluginManifest, metadata toml.MetaData) error {
 	if undecoded := metadata.Undecoded(); len(undecoded) != 0 {
-		return nil, fmt.Errorf("plugin manifest %q has unknown field %q", path, undecoded[0])
+		return fmt.Errorf("plugin manifest %q has unknown field %q", path, undecoded[0])
 	}
 	if manifest.PluginID != id || strings.TrimSpace(manifest.Version) == "" {
-		return nil, fmt.Errorf("plugin manifest %q must declare matching plugin_id and a version", path)
+		return fmt.Errorf("plugin manifest %q must declare matching plugin_id and a version", path)
 	}
 	if manifest.APIVersion != pluginapi.ProtocolVersion {
-		return nil, fmt.Errorf("plugin %q requires hook API %d; sshtm supports %d", id, manifest.APIVersion, pluginapi.ProtocolVersion)
+		return fmt.Errorf("plugin %q requires hook API %d; sshtm supports %d", id, manifest.APIVersion, pluginapi.ProtocolVersion)
 	}
 	for _, name := range manifest.Environment {
 		if !validEnvironmentName(name) || strings.EqualFold(name, pluginConfigDirName) {
-			return nil, fmt.Errorf("plugin %q manifest has invalid environment variable %q", id, name)
+			return fmt.Errorf("plugin %q manifest has invalid environment variable %q", id, name)
 		}
 	}
-	return manifest.Environment, nil
+	return nil
+}
+
+// validateManifestFile rejects writable, non-regular, or foreign-owned manifests.
+func validateManifestFile(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 {
+		return fmt.Errorf("plugin manifest %q must be a private regular file", path)
+	}
+	return verifyPluginOwner(info)
 }
 
 const pluginConfigDirName = "SSHTM_PLUGIN_CONFIG_DIR"
@@ -139,9 +172,27 @@ func isEnvStart(char rune) bool {
 }
 
 func validatePluginDirectory(dir, executable string) error {
+	if err := verifyPluginDirectoryOwner(dir); err != nil {
+		return err
+	}
 	if err := os.Chmod(dir, config.PrivateDirectoryMode); err != nil {
 		return fmt.Errorf("restrict plugin directory %q: %w", dir, err)
 	}
+	return validatePluginExecutable(executable)
+}
+
+func verifyPluginDirectoryOwner(dir string) error {
+	info, err := os.Lstat(dir)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("plugin path %q is not a directory", dir)
+	}
+	return verifyPluginOwner(info)
+}
+
+func validatePluginExecutable(executable string) error {
 	info, err := os.Lstat(executable)
 	if err != nil {
 		return err
@@ -149,7 +200,7 @@ func validatePluginDirectory(dir, executable string) error {
 	if !info.Mode().IsRegular() || info.Mode()&0111 == 0 || info.Mode().Perm()&0022 != 0 {
 		return fmt.Errorf("plugin executable %q must be a regular executable file", executable)
 	}
-	return nil
+	return verifyPluginOwner(info)
 }
 
 func closeLoaded(plugins []application.TunnelPlugin) {
