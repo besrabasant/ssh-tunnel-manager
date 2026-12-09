@@ -1,4 +1,4 @@
-sshtm (1.10.1-1) unstable; urgency=medium
+sshtm (1.10.2-1) unstable; urgency=medium
 
   * Show active plugin-managed port forwards in tunnel details with distinct endpoint and state colors.
   * Support Kubernetes forwarding through tunnel lifecycle plugins.

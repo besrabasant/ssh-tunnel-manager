@@ -153,6 +153,9 @@ func pluginStatus(ctx context.Context, registered registeredTunnelPlugin) Tunnel
 		status.Running = process.Running()
 	}
 	status.readConnections(ctx, registered.plugin)
+	if process, ok := registered.plugin.(interface{ Running() bool }); ok {
+		status.Running = process.Running()
+	}
 	return status
 }
 
