@@ -19,7 +19,7 @@ If a runtime stop fails and the tunnel remains active, sshtm retains the hook se
 
 Each hook request contains a `pluginapi.TunnelSession` with the SSH profile name, requested local port, active local port, and active listen address. `HookRequest.Cause` contains related error text for failure and after-stop events. Hooks receive a context; if it expires, sshtm terminates that plugin process.
 
-Plugins may optionally implement `pluginapi.ConnectionStatusProvider`. sshtm sends `HookStatus` and displays the returned profile, Kubernetes context, resource, namespace, local bind address and port, target port, and connection state. Status responses should report active connections and must not include kubeconfig paths, credentials, or other secrets. Plugins that do not implement the provider continue to work and appear without connection rows.
+Plugins may optionally implement `pluginapi.ConnectionStatusProvider`. sshtm sends `HookStatus` and displays the returned profile, Kubernetes context, resource, namespace, local bind address and port, target port, and connection state. Status responses should report active connections and must not include kubeconfig paths, credentials, or other secrets. Plugins that do not implement the provider continue to work and appear without connection rows. A status call that times out terminates the plugin process; sshtm restarts it with backoff on a later hook or status request.
 
 ## Implement a plugin
 
@@ -52,7 +52,7 @@ func main() {
 }
 ```
 
-Use `HookBeforeStart`, `HookAfterStart`, `HookBeforeStop`, `HookAfterStop`, and `HookFailure` to select the lifecycle event. Return an error from a hook when the corresponding operation should fail or report a plugin problem. Keep long-running work in the plugin process and stop it from the appropriate stop hook; sshtm terminates the process during daemon shutdown.
+Use `HookBeforeStart`, `HookAfterStart`, `HookBeforeStop`, `HookAfterStop`, and `HookFailure` to select the lifecycle event. Return an error from a hook when the corresponding operation should fail or report a plugin problem. Keep long-running work in the plugin process and stop it from the appropriate stop hook; sshtm terminates the process during daemon shutdown. If a plugin process crashes while tunnels are active, sshtm restarts it and replays `HookAfterStart` for those sessions. Make that hook idempotent so replay does not create duplicate forwards or other resources.
 
 ## Build and install
 
@@ -73,6 +73,6 @@ go build -C cmd/sshtm-plugin-k10ls \
 
 The sshtm loader requires a regular executable file that is not group or world writable. It restricts plugin directories to mode `0700`. Restart the daemon after adding, removing, or upgrading a plugin; discovery currently happens at daemon startup.
 
-The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.toml` from that directory. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
+The daemon passes each plugin's directory in the `SSHTM_PLUGIN_CONFIG_DIR` environment variable. In plugin code, call `pluginapi.ConfigDir()` to locate its private settings. The k10ls plugin reads `k10ls.json` from that directory. A plugin can include a `plugin.toml` manifest with `plugin_id`, `version`, `api_version`, and extra environment variable names; install that file beside the executable. The API version must match `pluginapi.ProtocolVersion`. Without a manifest, the plugin uses API version 1 and receives the standard environment allowlist. Plugin processes run with the daemon user's OS permissions; environment filtering is not an OS sandbox. The plugin SDK uses hook protocol version 1 and currently requires Go 1.26.11 or later to build.
 
 The TUI lists each discovered plugin, its process state, and connection details below the live tunnel metrics. The desktop dashboard shows the same details below its toolbar. Both views refresh with daemon state. Plugin discovery happens when the daemon starts, so restart it after adding, removing, or upgrading a plugin. Install, remove, and configuration actions remain command-line operations.

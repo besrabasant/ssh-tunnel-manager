@@ -8,7 +8,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"github.com/BurntSushi/toml"
 	"github.com/besrabasant/ssh-tunnel-manager/config"
 	"github.com/besrabasant/ssh-tunnel-manager/internal/application"
 	"github.com/besrabasant/ssh-tunnel-manager/pkg/pluginapi"
@@ -53,8 +55,7 @@ func loadEntries(root string, entries []os.DirEntry) (*application.TunnelPluginR
 		}
 		plugin, err := loadPlugin(root, entry.Name())
 		if err != nil {
-			closeLoaded(loaded)
-			return nil, err
+			plugin = &externalPlugin{id: entry.Name(), loadErr: err}
 		}
 		if plugin != nil {
 			loaded = append(loaded, plugin)
@@ -73,15 +74,68 @@ func loadPlugin(root, name string) (application.TunnelPlugin, error) {
 	executable := filepath.Join(dir, pluginExecutable)
 	if err := validatePluginDirectory(dir, executable); err != nil {
 		if os.IsNotExist(err) {
+			return &externalPlugin{id: name, loadErr: fmt.Errorf("plugin executable %q is missing", executable)}, nil
+		}
+		return &externalPlugin{id: name, loadErr: err}, nil
+	}
+	environment, err := readManifest(dir, name)
+	if err != nil {
+		return &externalPlugin{id: name, loadErr: err}, nil
+	}
+	return &externalPlugin{id: name, executable: executable, configDir: dir,
+		environment: environment, sessions: make(map[string]pluginapi.TunnelSession)}, nil
+}
+
+type pluginManifest struct {
+	PluginID    string   `toml:"plugin_id"`
+	Version     string   `toml:"version"`
+	APIVersion  int      `toml:"api_version"`
+	Environment []string `toml:"environment"`
+}
+
+func readManifest(dir, id string) ([]string, error) {
+	path := filepath.Join(dir, "plugin.toml")
+	var manifest pluginManifest
+	metadata, err := toml.DecodeFile(path, &manifest)
+	if err != nil {
+		if os.IsNotExist(err) {
 			return nil, nil
 		}
-		return nil, err
+		return nil, fmt.Errorf("read plugin manifest %q: %w", path, err)
 	}
-	client, err := pluginapi.NewClient(executable, dir)
-	if err != nil {
-		return nil, fmt.Errorf("start plugin %q: %w", name, err)
+	if undecoded := metadata.Undecoded(); len(undecoded) != 0 {
+		return nil, fmt.Errorf("plugin manifest %q has unknown field %q", path, undecoded[0])
 	}
-	return &externalPlugin{id: name, client: client}, nil
+	if manifest.PluginID != id || strings.TrimSpace(manifest.Version) == "" {
+		return nil, fmt.Errorf("plugin manifest %q must declare matching plugin_id and a version", path)
+	}
+	if manifest.APIVersion != pluginapi.ProtocolVersion {
+		return nil, fmt.Errorf("plugin %q requires hook API %d; sshtm supports %d", id, manifest.APIVersion, pluginapi.ProtocolVersion)
+	}
+	for _, name := range manifest.Environment {
+		if !validEnvironmentName(name) || strings.EqualFold(name, pluginConfigDirName) {
+			return nil, fmt.Errorf("plugin %q manifest has invalid environment variable %q", id, name)
+		}
+	}
+	return manifest.Environment, nil
+}
+
+const pluginConfigDirName = "SSHTM_PLUGIN_CONFIG_DIR"
+
+func validEnvironmentName(name string) bool {
+	if name == "" || !isEnvStart(rune(name[0])) {
+		return false
+	}
+	for _, char := range name[1:] {
+		if !isEnvStart(char) && (char < '0' || char > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func isEnvStart(char rune) bool {
+	return char == '_' || char >= 'A' && char <= 'Z' || char >= 'a' && char <= 'z'
 }
 
 func validatePluginDirectory(dir, executable string) error {

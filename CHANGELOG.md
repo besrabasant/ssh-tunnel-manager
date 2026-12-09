@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.10.2] - 2026-12-09
+
+### Added
+- Keep plugin validation and startup failures isolated so one unavailable plugin does not prevent the daemon from starting.
+- Restart crashed plugins with backoff and replay active tunnel sessions so plugin-managed forwards can recover.
+- Add optional plugin manifests to declare plugin version, hook API version, and required environment variables.
+
+### Security
+- Pass plugins a restricted environment by default, with manifest-based opt-in for additional variables.
+- Terminate plugin processes when status-hook calls exceed their deadline.
+
+### Fixed
+- Log plugin failure-hook errors and refresh plugin running state after requesting connection details.
+- Document the k10ls JSON settings schema and optional plugin manifests.
+
 ## [1.10.0] - 2026-12-08
 
 ### Added
