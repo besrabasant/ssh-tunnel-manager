@@ -1,3 +1,11 @@
+sshtm (1.10.3-1) unstable; urgency=medium
+
+  * Cancel timed-out plugin hooks and terminate unresponsive processes after a grace period.
+  * Restrict plugin ownership, permissions, manifests, and inherited environment variables.
+  * Preserve healthy plugin processes after hook errors and retry incomplete session recovery.
+
+ -- Basant Besra <besrabasant@gmail.com>  Wed, 09 Dec 2026 14:30:00 +0530
+
 sshtm (1.10.2-1) unstable; urgency=medium
 
   * Show active plugin-managed port forwards in tunnel details with distinct endpoint and state colors.

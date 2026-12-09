@@ -6,6 +6,28 @@ package pluginapi
 
 import "context"
 
+// HookErrorKind classifies failures returned by plugin hook implementations.
+type HookErrorKind string
+
+// Supported plugin-reported error categories.
+const (
+	// HookErrorPlugin indicates the plugin handled the RPC but the hook itself failed.
+	HookErrorPlugin HookErrorKind = "plugin"
+)
+
+// HookError describes an application-level hook failure returned by a plugin.
+type HookError struct {
+	// Kind classifies the failure reported by the plugin.
+	Kind HookErrorKind
+	// Hook identifies the operation that failed.
+	Hook Hook
+	// Message contains the plugin's error text.
+	Message string
+}
+
+// Error returns the plugin's hook failure message.
+func (err *HookError) Error() string { return err.Message }
+
 // Hook identifies a tunnel lifecycle point delivered to a plugin process.
 type Hook string
 
@@ -78,6 +100,8 @@ type TunnelSession struct {
 
 // HookRequest carries one lifecycle notification to a plugin.
 type HookRequest struct {
+	// RequestID identifies this call so a timed-out client can cancel it.
+	RequestID string
 	// Hook is the lifecycle event being delivered.
 	Hook Hook
 	// Session contains tunnel identity and bound-port information.
@@ -88,10 +112,25 @@ type HookRequest struct {
 
 // HookReply transports a hook failure over the plugin RPC connection.
 type HookReply struct {
+	// Hook identifies the operation that produced this reply.
+	Hook Hook
+	// ErrorKind distinguishes plugin hook errors from RPC/process failures.
+	ErrorKind HookErrorKind
 	// Message contains a plugin hook error, or an empty string on success.
 	Message string
 	// Connections contains the result of a HookStatus request.
 	Connections []ConnectionStatus
+}
+
+// CancelHookRequest identifies one outstanding hook call to cancel.
+type CancelHookRequest struct {
+	// RequestID matches HookRequest.RequestID.
+	RequestID string
+}
+
+// CancelHookReply reports whether a matching in-flight hook was cancelled.
+type CancelHookReply struct {
+	Cancelled bool
 }
 
 // TunnelPlugin handles lifecycle hooks for its installed plugin instance.

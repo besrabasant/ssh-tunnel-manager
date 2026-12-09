@@ -5,11 +5,12 @@ package pluginapi
 
 import (
 	"context"
-	"errors"
 	"net/rpc"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/hashicorp/go-plugin"
@@ -20,7 +21,10 @@ const (
 	ProtocolVersion = 1
 	// pluginConfigDirEnv identifies the installed plugin's private settings directory.
 	pluginConfigDirEnv = "SSHTM_PLUGIN_CONFIG_DIR"
+	// pluginStartTimeout bounds plugin process startup.
 	pluginStartTimeout = 10 * time.Second
+	// pluginCancelGrace bounds cooperative cancellation before process termination.
+	pluginCancelGrace = 2 * time.Second
 )
 
 var standardPluginEnvironment = []string{
@@ -45,8 +49,9 @@ func Serve(implementation TunnelPlugin) {
 
 // Client manages one external plugin process and its hook RPC connection.
 type Client struct {
-	process *plugin.Client
-	remote  *rpcClient
+	process  *plugin.Client
+	remote   *rpcClient
+	sequence atomic.Uint64 // sequence gives every request a unique cancellation ID.
 }
 
 // NewClient starts an installed plugin and connects using the hook protocol.
@@ -119,24 +124,23 @@ func pluginCommand(executable string, environment []string) *exec.Cmd {
 
 // HandleHook sends one lifecycle event to the external plugin process.
 func (client *Client) HandleHook(ctx context.Context, request HookRequest) error {
-	call := client.remoteCall(request)
-	return waitHookReply(ctx, client.process, call)
+	_, err := client.callHook(ctx, request)
+	return err
 }
 
 // ConnectionStatuses requests the plugin's active connection details through HookStatus.
 func (client *Client) ConnectionStatuses(ctx context.Context) ([]ConnectionStatus, error) {
-	call := client.remoteCall(HookRequest{Hook: HookStatus})
-	select {
-	case <-ctx.Done():
-		client.process.Kill()
-		return nil, ctx.Err()
-	case completed := <-call.Done:
-		return connectionStatusReply(completed)
+	reply, err := client.callHook(ctx, HookRequest{Hook: HookStatus})
+	if err != nil {
+		return nil, err
 	}
+	return reply.Connections, nil
 }
 
-func (client *Client) remoteCall(request HookRequest) *rpc.Call {
-	return client.remote.send(request)
+func (client *Client) callHook(ctx context.Context, request HookRequest) (*HookReply, error) {
+	request.RequestID = strconv.FormatUint(client.sequence.Add(1), 10)
+	call := client.remote.send(request)
+	return waitHookReply(ctx, client, request.RequestID, call)
 }
 
 // Close terminates the plugin process and releases its resources.
@@ -148,35 +152,50 @@ func (client *Client) Close() error {
 // Running reports whether the external plugin process has exited.
 func (client *Client) Running() bool { return !client.process.Exited() }
 
-func waitHookReply(ctx context.Context, process *plugin.Client, call *rpc.Call) error {
+func waitHookReply(ctx context.Context, client *Client, requestID string, call *rpc.Call) (*HookReply, error) {
 	select {
 	case <-ctx.Done():
-		process.Kill()
-		return ctx.Err()
+		if err := client.cancelHook(requestID); err != nil || !waitForHook(call.Done, pluginCancelGrace) {
+			client.process.Kill()
+		}
+		return nil, ctx.Err()
 	case completed := <-call.Done:
-		return hookReplyError(completed)
+		return hookReply(completed)
 	}
 }
 
-func hookReplyError(call *rpc.Call) error {
-	if call.Error != nil {
-		return call.Error
+// cancelHook asks the plugin server to cancel a timed-out request.
+func (client *Client) cancelHook(requestID string) error {
+	call := client.remote.cancel(CancelHookRequest{RequestID: requestID})
+	if !waitForHook(call.Done, pluginCancelGrace) {
+		return context.DeadlineExceeded
 	}
-	reply := call.Reply.(*HookReply)
-	if reply.Message != "" {
-		return errors.New(reply.Message)
-	}
-	return nil
+	return call.Error
 }
 
-// connectionStatusReply converts one RPC response into the plugin status contract.
-func connectionStatusReply(call *rpc.Call) ([]ConnectionStatus, error) {
+// waitForHook bounds cancellation acknowledgements and handler completion.
+func waitForHook(done <-chan *rpc.Call, timeout time.Duration) bool {
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case <-done:
+		return true
+	case <-timer.C:
+		return false
+	}
+}
+
+// hookReply converts a completed RPC call into its typed plugin reply.
+func hookReply(call *rpc.Call) (*HookReply, error) {
 	if call.Error != nil {
 		return nil, call.Error
 	}
-	reply := call.Reply.(*HookReply)
-	if reply.Message != "" {
-		return nil, errors.New(reply.Message)
+	reply, ok := call.Reply.(*HookReply)
+	if !ok {
+		return nil, &HookError{Message: "plugin returned an invalid hook response"}
 	}
-	return reply.Connections, nil
+	if reply.Message != "" {
+		return nil, &HookError{Kind: reply.ErrorKind, Hook: Hook(reply.Hook), Message: reply.Message}
+	}
+	return reply, nil
 }

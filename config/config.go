@@ -7,7 +7,7 @@ package config
 import "time"
 
 // AppVersion is updated by the release workflow.
-var AppVersion = "1.10.2"
+var AppVersion = "1.10.3"
 
 const (
 	// DefaultSSHPort is the SSH port used when none is supplied.
